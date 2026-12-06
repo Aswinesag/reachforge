@@ -54,6 +54,10 @@ import {
   type LlmProviderPublicStatus,
   type SmtpPublicStatus,
 } from "@/services/outreach/outreach.service";
+import {
+  getEffectiveProvider,
+  resolveProviderSelectionOnStatusLoad,
+} from "@/services/outreach/provider-selection";
 import { TestSendAndActivityPanel } from "@/components/emails/test-send-and-activity-panel";
 import type {
   CandidateOnboardingProfile,
@@ -163,11 +167,15 @@ export function EmailStudioWorkspace({
   const [defaultProvider, setDefaultProvider] =
     React.useState<LlmProviderId>("ollama");
   const [selectedProvider, setSelectedProvider] =
-    React.useState<LlmProviderId>("ollama");
+    React.useState<LlmProviderId | null>(null);
   const [providerStatuses, setProviderStatuses] = React.useState<
     LlmProviderPublicStatus[]
   >([]);
   const [statusLoading, setStatusLoading] = React.useState(true);
+  const effectiveProvider = getEffectiveProvider(
+    selectedProvider,
+    defaultProvider
+  );
 
   // Filters
   const [searchQuery, setSearchQuery] = React.useState("");
@@ -299,7 +307,9 @@ export function EmailStudioWorkspace({
     setStatusLoading(true);
     const data = await fetchProviderStatusData();
     setDefaultProvider(data.defaultProvider);
-    setSelectedProvider((prev) => prev || data.defaultProvider);
+    setSelectedProvider((prev) =>
+      resolveProviderSelectionOnStatusLoad(prev, data.defaultProvider)
+    );
     setProviderStatuses(data.providers);
     setStatusLoading(false);
   }, [fetchProviderStatusData]);
@@ -333,7 +343,12 @@ export function EmailStudioWorkspace({
           setOutreachEvents(eventsResult.events);
           setPersistenceMode(draftsResult.mode);
           setDefaultProvider(statusData.defaultProvider);
-          setSelectedProvider((prev) => prev || statusData.defaultProvider);
+          setSelectedProvider((prev) =>
+            resolveProviderSelectionOnStatusLoad(
+              prev,
+              statusData.defaultProvider
+            )
+          );
           setProviderStatuses(statusData.providers);
           setStatusLoading(false);
           setSmtpStatus(smtpData);
@@ -544,7 +559,7 @@ export function EmailStudioWorkspace({
   }, [hasUnsavedChanges]);
 
   const activeProviderStatus =
-    providerStatuses.find((p) => p.provider === selectedProvider) ??
+    providerStatuses.find((p) => p.provider === effectiveProvider) ??
     providerStatuses.find((p) => p.provider === defaultProvider) ??
     providerStatuses[0] ??
     null;
@@ -642,7 +657,7 @@ export function EmailStudioWorkspace({
           founderId: selectedFounder.id,
           founderEmailId: selectedFounderEmailId || null,
           tone,
-          provider: selectedProvider,
+          provider: effectiveProvider,
           candidateProfile,
           candidateId: candidateRowId,
           match: selectedMatch ?? undefined,
@@ -705,7 +720,7 @@ export function EmailStudioWorkspace({
     candidateRowId,
     selectedFounderEmailId,
     tone,
-    selectedProvider,
+    effectiveProvider,
     selectedMatch,
   ]);
 
@@ -1048,7 +1063,7 @@ export function EmailStudioWorkspace({
             </Label>
             <select
               id="llm-provider-select"
-              value={selectedProvider}
+              value={effectiveProvider}
               onChange={(e) =>
                 setSelectedProvider(e.target.value as LlmProviderId)
               }
@@ -1447,7 +1462,10 @@ export function EmailStudioWorkspace({
                       <Button
                         type="button"
                         size="sm"
-                        disabled={generating}
+                        disabled={
+                          generating ||
+                          (statusLoading && selectedProvider === null)
+                        }
                         onClick={() => {
                           if (body.trim().length > 0 && hasUnsavedChanges) {
                             executeOrGuardAction({ kind: "regenerate" });

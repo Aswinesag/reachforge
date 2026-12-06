@@ -13,11 +13,17 @@ import {
 } from "../context-builder";
 import { generateGroundedColdEmail } from "../email-generation.service";
 import {
+  getConfiguredLlmAdapter,
+  listLlmProviderStatuses,
   LlmAdapterError,
   OllamaLlmAdapter,
   OpenAiCompatibleLlmAdapter,
   type LlmProviderAdapter,
 } from "../llm-adapter";
+import {
+  getEffectiveProvider,
+  resolveProviderSelectionOnStatusLoad,
+} from "../provider-selection";
 import {
   buildOutreachDraftRecord,
   LocalDraftOutreachRepository,
@@ -725,6 +731,71 @@ describe("ReachForge Phase 6 Cold Email Generation & Persistence", () => {
         delete process.env.VERCEL;
       } else {
         process.env.VERCEL = previousVercel;
+      }
+    }
+  });
+
+  test("resolves hosted openai_compatible default without overwriting explicit user choice", async () => {
+    const prevEnv = {
+      VERCEL: process.env.VERCEL,
+      REACHFORGE_LLM_PROVIDER: process.env.REACHFORGE_LLM_PROVIDER,
+      LLM_COMPAT_BASE_URL: process.env.LLM_COMPAT_BASE_URL,
+      LLM_COMPAT_MODEL: process.env.LLM_COMPAT_MODEL,
+      LLM_COMPAT_API_KEY: process.env.LLM_COMPAT_API_KEY,
+    };
+
+    process.env.VERCEL = "1";
+    process.env.REACHFORGE_LLM_PROVIDER = "openai_compatible";
+    process.env.LLM_COMPAT_BASE_URL = "https://api.groq.com/openai/v1";
+    process.env.LLM_COMPAT_MODEL = "openai/gpt-oss-120b";
+    process.env.LLM_COMPAT_API_KEY = "test-placeholder-key";
+
+    try {
+      // 1. Hosted server default resolves to openai_compatible
+      const statuses = await listLlmProviderStatuses();
+      assert.equal(statuses.defaultProvider, "openai_compatible");
+
+      // 2. Initial null selection adopts server default
+      const initialSelection = resolveProviderSelectionOnStatusLoad(
+        null,
+        statuses.defaultProvider
+      );
+      assert.equal(initialSelection, "openai_compatible");
+      assert.equal(
+        getEffectiveProvider(null, statuses.defaultProvider),
+        "openai_compatible"
+      );
+
+      // 3. Explicit user selection is preserved across subsequent status refreshes
+      const refreshedAfterManual = resolveProviderSelectionOnStatusLoad(
+        "ollama",
+        statuses.defaultProvider
+      );
+      assert.equal(refreshedAfterManual, "ollama");
+      assert.equal(
+        getEffectiveProvider("ollama", statuses.defaultProvider),
+        "ollama"
+      );
+
+      // 4. Generation with effectiveProvider selects OpenAiCompatibleLlmAdapter for Groq
+      const effective = getEffectiveProvider(
+        initialSelection,
+        statuses.defaultProvider
+      );
+      const defaultAdapter = getConfiguredLlmAdapter(effective);
+      assert.equal(defaultAdapter.providerId, "openai_compatible");
+      assert.equal(defaultAdapter.modelId, "openai/gpt-oss-120b");
+
+      // 5. Explicit Ollama selection still selects OllamaLlmAdapter when deliberately chosen
+      const explicitOllamaAdapter = getConfiguredLlmAdapter("ollama");
+      assert.equal(explicitOllamaAdapter.providerId, "ollama");
+    } finally {
+      for (const [key, value] of Object.entries(prevEnv)) {
+        if (value === undefined) {
+          delete process.env[key];
+        } else {
+          process.env[key] = value;
+        }
       }
     }
   });
