@@ -68,6 +68,8 @@ interface EmailResearchWorkspaceProps {
   seedEmails: FounderEmail[];
   seedEvidence: SourceEvidence[];
   seedResearchRecords: FounderEmailResearchRecord[];
+  initialSelectedFounderId?: string;
+  onOpenInStudio?: (founderId: string) => void;
 }
 
 function getResearchBadgeVariant(
@@ -90,6 +92,8 @@ export function EmailResearchWorkspace({
   seedEmails,
   seedEvidence,
   seedResearchRecords,
+  initialSelectedFounderId,
+  onOpenInStudio,
 }: EmailResearchWorkspaceProps) {
   const [overlay, setOverlay] = React.useState<EmailResearchOverlayState>({
     addedEmails: [],
@@ -111,15 +115,17 @@ export function EmailResearchWorkspace({
   >("all");
 
   const [selectedFounderId, setSelectedFounderId] = React.useState<string>(
-    "20000000-0000-4000-8000-000000000026"
+    initialSelectedFounderId ?? "20000000-0000-4000-8000-000000000026"
   );
 
   const initialSelectedResearch = React.useMemo(
     () =>
       seedResearchRecords.find(
-        (r) => r.founderId === "20000000-0000-4000-8000-000000000026"
+        (r) =>
+          r.founderId ===
+          (initialSelectedFounderId ?? "20000000-0000-4000-8000-000000000026")
       ),
-    [seedResearchRecords]
+    [seedResearchRecords, initialSelectedFounderId]
   );
 
   // Research workflow form state
@@ -886,6 +892,16 @@ export function EmailResearchWorkspace({
                   </div>
 
                   <div className="flex flex-wrap gap-2">
+                    {onOpenInStudio && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        onClick={() => onOpenInStudio(selectedRow.founder.id)}
+                      >
+                        Open in Studio
+                      </Button>
+                    )}
                     <Link
                       href={`/founders/${selectedRow.founder.id}`}
                       className={buttonVariants({

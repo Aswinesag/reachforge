@@ -78,6 +78,14 @@ export const draftGenerationModeSchema = z.enum([
   "local_model_assisted",
 ]);
 
+export const emailToneSchema = z.enum([
+  "professional",
+  "concise",
+  "conversational",
+]);
+
+export const llmProviderIdSchema = z.enum(["ollama", "openai_compatible"]);
+
 export const outreachDraftStatusSchema = z.enum([
   "draft",
   "ready",
@@ -250,18 +258,35 @@ export const personalizationSignalSchema = z.object({
   signalType: z.string().min(1),
   label: z.string().min(1),
   evidenceUrl: z.string().url().nullable(),
+  evidenceId: z.string().uuid().nullable().optional(),
+  sourceEntity: z
+    .enum(["candidate", "startup", "founder", "match"])
+    .optional(),
+});
+
+export const draftEvidenceReferenceSchema = z.object({
+  evidenceId: z.string().uuid(),
+  entityType: sourceEntityTypeSchema,
+  sourceTitle: z.string().nullable(),
+  sourceUrl: z.string().url().nullable(),
+  excerpt: z.string().min(1),
 });
 
 export const outreachDraftSchema = z.object({
   id: z.string().uuid(),
-  candidateId: z.string().uuid(),
+  candidateId: z.string().min(1),
   founderId: z.string().uuid(),
   founderEmailId: z.string().uuid().nullable(),
   matchId: z.string().uuid().nullable(),
   subject: z.string().min(1),
   body: z.string().min(1),
   generationMode: draftGenerationModeSchema,
+  tone: emailToneSchema.nullable().default(null),
   personalizationSignals: z.array(personalizationSignalSchema),
+  evidenceReferences: z.array(draftEvidenceReferenceSchema).default([]),
+  generationProvider: llmProviderIdSchema.nullable().default(null),
+  modelIdentifier: z.string().nullable().default(null),
+  generatedAt: z.string().datetime().nullable().default(null),
   status: outreachDraftStatusSchema,
   lastEditedAt: z.string().datetime(),
   createdAt: z.string().datetime(),
@@ -293,6 +318,9 @@ export type FounderEmail = z.infer<typeof founderEmailSchema>;
 export type SourceEvidence = z.infer<typeof sourceEvidenceSchema>;
 export type RelevanceReason = z.infer<typeof relevanceReasonSchema>;
 export type FounderMatch = z.infer<typeof founderMatchSchema>;
+export type DraftEvidenceReference = z.infer<
+  typeof draftEvidenceReferenceSchema
+>;
 export type PersonalizationSignal = z.infer<typeof personalizationSignalSchema>;
 export type OutreachDraft = z.infer<typeof outreachDraftSchema>;
 export type OutreachEvent = z.infer<typeof outreachEventSchema>;

@@ -68,6 +68,10 @@ export type DraftGenerationMode =
   | "manual_edited"
   | "local_model_assisted";
 
+export type EmailTone = "professional" | "concise" | "conversational";
+
+export type LlmProviderId = "ollama" | "openai_compatible";
+
 export type OutreachDraftStatus = "draft" | "ready" | "test_sent" | "archived";
 
 export type OutreachEventType =
@@ -517,6 +521,11 @@ export interface Database {
           body: string;
           generation_mode: DraftGenerationMode;
           personalization_signals: Json;
+          tone: EmailTone | null;
+          evidence_references: Json;
+          generation_provider: LlmProviderId | null;
+          model_identifier: string | null;
+          generated_at: string | null;
           status: OutreachDraftStatus;
           last_edited_at: string;
           created_at: string;
@@ -532,6 +541,11 @@ export interface Database {
           body: string;
           generation_mode?: DraftGenerationMode;
           personalization_signals?: Json;
+          tone?: EmailTone | null;
+          evidence_references?: Json;
+          generation_provider?: LlmProviderId | null;
+          model_identifier?: string | null;
+          generated_at?: string | null;
           status?: OutreachDraftStatus;
           last_edited_at?: string;
           created_at?: string;
@@ -547,6 +561,11 @@ export interface Database {
           body?: string;
           generation_mode?: DraftGenerationMode;
           personalization_signals?: Json;
+          tone?: EmailTone | null;
+          evidence_references?: Json;
+          generation_provider?: LlmProviderId | null;
+          model_identifier?: string | null;
+          generated_at?: string | null;
           status?: OutreachDraftStatus;
           last_edited_at?: string;
           created_at?: string;

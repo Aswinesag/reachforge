@@ -9,7 +9,8 @@
     "lint": "eslint",
     "validate:seed": "node scripts/validate-seed.mjs",
     "test:matching": "tsc -p tsconfig.test.json && node --test .tmp-test/services/matching/__tests__/matching.test.js",
-    "test:emails": "tsc -p tsconfig.test.json && node --test .tmp-test/services/email/__tests__/email.test.js"
+    "test:emails": "tsc -p tsconfig.test.json && node --test .tmp-test/services/email/__tests__/email.test.js",
+    "test:generation": "tsc -p tsconfig.test.json && node --test .tmp-test/services/outreach/__tests__/outreach.test.js"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

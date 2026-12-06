@@ -60,3 +60,10 @@ export interface OutreachService {
   logEvent(event: OutreachEvent): Promise<OutreachEvent>;
   sendTestEmail(input: TestSendInput): Promise<OutreachEvent>;
 }
+
+export * from "./context-builder";
+export * from "./email-generation.service";
+export * from "./outreach-repository";
+export * from "./outreach-schemas";
+export * from "./prompt-builder";
+export * from "./response-validator";

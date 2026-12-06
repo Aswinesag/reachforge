@@ -21,9 +21,30 @@ export const publicEnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_ANON_KEY: optionalNonEmptyString,
 });
 
+const optionalTimeoutMs = z.preprocess((value) => {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim() !== "") {
+    const parsed = Number(value.trim());
+    return Number.isFinite(parsed) ? parsed : undefined;
+  }
+  return undefined;
+}, z.number().int().min(1000).max(120_000).default(30_000));
+
+const optionalLlmProvider = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  z.enum(["ollama", "openai_compatible"]).default("ollama")
+);
+
 export const serverEnvSchema = z.object({
   SUPABASE_SERVICE_ROLE_KEY: optionalNonEmptyString,
   REACHFORGE_TEST_RECIPIENT_EMAIL: optionalEmailString,
+  REACHFORGE_LLM_PROVIDER: optionalLlmProvider,
+  OLLAMA_BASE_URL: optionalUrlString.default("http://127.0.0.1:11434"),
+  OLLAMA_MODEL: optionalNonEmptyString.default("qwen2.5:7b-instruct"),
+  LLM_COMPAT_BASE_URL: optionalUrlString,
+  LLM_COMPAT_MODEL: optionalNonEmptyString,
+  LLM_COMPAT_API_KEY: optionalNonEmptyString,
+  REACHFORGE_LLM_TIMEOUT_MS: optionalTimeoutMs,
 });
 
 export type PublicEnv = z.infer<typeof publicEnvSchema>;
@@ -55,12 +76,26 @@ export function getServerEnv(): ServerEnv {
   const parsed = serverEnvSchema.safeParse({
     SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
     REACHFORGE_TEST_RECIPIENT_EMAIL: process.env.REACHFORGE_TEST_RECIPIENT_EMAIL,
+    REACHFORGE_LLM_PROVIDER: process.env.REACHFORGE_LLM_PROVIDER,
+    OLLAMA_BASE_URL: process.env.OLLAMA_BASE_URL,
+    OLLAMA_MODEL: process.env.OLLAMA_MODEL,
+    LLM_COMPAT_BASE_URL: process.env.LLM_COMPAT_BASE_URL,
+    LLM_COMPAT_MODEL: process.env.LLM_COMPAT_MODEL,
+    LLM_COMPAT_API_KEY: process.env.LLM_COMPAT_API_KEY,
+    REACHFORGE_LLM_TIMEOUT_MS: process.env.REACHFORGE_LLM_TIMEOUT_MS,
   });
 
   if (!parsed.success) {
     return {
       SUPABASE_SERVICE_ROLE_KEY: undefined,
       REACHFORGE_TEST_RECIPIENT_EMAIL: undefined,
+      REACHFORGE_LLM_PROVIDER: "ollama",
+      OLLAMA_BASE_URL: "http://127.0.0.1:11434",
+      OLLAMA_MODEL: "qwen2.5:7b-instruct",
+      LLM_COMPAT_BASE_URL: undefined,
+      LLM_COMPAT_MODEL: undefined,
+      LLM_COMPAT_API_KEY: undefined,
+      REACHFORGE_LLM_TIMEOUT_MS: 30_000,
     };
   }
 
