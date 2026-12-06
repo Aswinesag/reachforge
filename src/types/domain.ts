@@ -17,6 +17,23 @@ export const researchStatusSchema = z.enum([
   "unverified",
 ]);
 
+export const founderEmailResearchStatusSchema = z.enum([
+  "not_researched",
+  "research_in_progress",
+  "public_email_found",
+  "pattern_inferred",
+  "no_public_email_found",
+  "needs_manual_review",
+]);
+
+export const dnsCheckStatusSchema = z.enum([
+  "mx_found",
+  "no_mx",
+  "dns_error",
+  "timeout",
+  "not_checked",
+]);
+
 export const emailDiscoveryMethodSchema = z.enum([
   "public_listed",
   "pattern_inferred",
@@ -164,11 +181,29 @@ export const founderEmailSchema = z.object({
   mxRecordsPresent: z.boolean().nullable(),
   mxCheckedAt: z.string().datetime().nullable(),
   mxHosts: z.array(z.string()),
+  syntaxValid: z.boolean().default(true),
+  dnsCheckStatus: dnsCheckStatusSchema.default("not_checked"),
   confidenceScore: z.number().int().min(0).max(100).nullable(),
   verificationNotes: z.string().nullable(),
   lastVerifiedAt: z.string().datetime().nullable(),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
+});
+
+export const emailResearchAttemptSchema = z.object({
+  id: z.string().min(1),
+  sourceLabel: z.string().min(1),
+  sourceUrl: z.string().url().nullable(),
+  outcome: z.string().min(1),
+  checkedAt: z.string().datetime(),
+});
+
+export const founderEmailResearchRecordSchema = z.object({
+  founderId: z.string().uuid(),
+  researchStatus: founderEmailResearchStatusSchema,
+  researchNotes: z.string().nullable(),
+  attemptedSources: z.array(emailResearchAttemptSchema).default([]),
+  lastResearchedAt: z.string().datetime().nullable(),
 });
 
 export const sourceEvidenceSchema = z.object({
@@ -247,6 +282,10 @@ export const outreachEventSchema = z.object({
 });
 
 export type CandidateParsedCv = z.infer<typeof candidateParsedCvSchema>;
+export type EmailResearchAttempt = z.infer<typeof emailResearchAttemptSchema>;
+export type FounderEmailResearchRecord = z.infer<
+  typeof founderEmailResearchRecordSchema
+>;
 export type Candidate = z.infer<typeof candidateSchema>;
 export type Startup = z.infer<typeof startupSchema>;
 export type Founder = z.infer<typeof founderSchema>;

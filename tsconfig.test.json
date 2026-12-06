@@ -11,7 +11,12 @@
   "include": [
     "src/types/database.ts",
     "src/types/domain.ts",
-    "src/services/matching/**/*.ts"
+    "src/lib/env.ts",
+    "src/lib/email/**/*.ts",
+    "src/lib/supabase/config.ts",
+    "src/lib/supabase/client.ts",
+    "src/services/matching/**/*.ts",
+    "src/services/email/**/*.ts"
   ],
   "exclude": ["node_modules", ".next"]
 }

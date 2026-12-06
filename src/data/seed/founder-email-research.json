@@ -1,0 +1,272 @@
+[
+  {
+    "founderId": "20000000-0000-4000-8000-000000000026",
+    "researchStatus": "public_email_found",
+    "researchNotes": "Found two publicly disclosed corporate/filing emails (nithin.k@zerodha.com on Zerodha escalation matrix and nithin@zerodha.com in NSE filings).",
+    "attemptedSources": [
+      {
+        "id": "att-1",
+        "sourceLabel": "Zerodha Official Contact & Escalation Disclosure",
+        "sourceUrl": "https://zerodha.com",
+        "outcome": "Found nithin.k@zerodha.com and nithin@zerodha.com",
+        "checkedAt": "2026-12-06T11:30:00.000Z"
+      }
+    ],
+    "lastResearchedAt": "2026-12-06T11:30:00.000Z"
+  },
+  {
+    "founderId": "20000000-0000-4000-8000-000000000027",
+    "researchStatus": "pattern_inferred",
+    "researchNotes": "No canonical public filing URL verified directly for Nikhil Kamath's Zerodha address; recorded nikhil@zerodha.com as pattern_inferred from nithin@zerodha.com.",
+    "attemptedSources": [
+      {
+        "id": "att-2",
+        "sourceLabel": "Zerodha Public Filings & Press Search",
+        "sourceUrl": "https://zerodha.com",
+        "outcome": "Inferred first@zerodha.com pattern from co-founder filing",
+        "checkedAt": "2026-12-06T11:30:00.000Z"
+      }
+    ],
+    "lastResearchedAt": "2026-12-06T11:30:00.000Z"
+  },
+  {
+    "founderId": "20000000-0000-4000-8000-000000000030",
+    "researchStatus": "public_email_found",
+    "researchNotes": "Found geetha@niramai.com published via Breast Cancer Hub collaboration profile.",
+    "attemptedSources": [
+      {
+        "id": "att-3",
+        "sourceLabel": "Breast Cancer Hub Collaboration Page",
+        "sourceUrl": "https://www.breastcancerhub.org",
+        "outcome": "Found geetha@niramai.com",
+        "checkedAt": "2026-12-06T11:30:00.000Z"
+      }
+    ],
+    "lastResearchedAt": "2026-12-06T11:30:00.000Z"
+  },
+  {
+    "founderId": "20000000-0000-4000-8000-000000000031",
+    "researchStatus": "pattern_inferred",
+    "researchNotes": "No personal email published for Nidhi Mathur; inferred nidhi@niramai.com using documented first@niramai.com convention.",
+    "attemptedSources": [
+      {
+        "id": "att-4",
+        "sourceLabel": "NIRAMAI Official Site & Partner Publications",
+        "sourceUrl": "https://niramai.com",
+        "outcome": "No direct email; applied co-founder first@niramai.com pattern",
+        "checkedAt": "2026-12-06T11:30:00.000Z"
+      }
+    ],
+    "lastResearchedAt": "2026-12-06T11:30:00.000Z"
+  },
+  {
+    "founderId": "20000000-0000-4000-8000-000000000036",
+    "researchStatus": "public_email_found",
+    "researchNotes": "Found nikhil@solarsquare.in listed on Saur Energy renewable industry directory profile.",
+    "attemptedSources": [
+      {
+        "id": "att-5",
+        "sourceLabel": "Saur Energy Industry Profile",
+        "sourceUrl": "https://www.saurenergy.com",
+        "outcome": "Found nikhil@solarsquare.in",
+        "checkedAt": "2026-12-06T11:30:00.000Z"
+      }
+    ],
+    "lastResearchedAt": "2026-12-06T11:30:00.000Z"
+  },
+  {
+    "founderId": "20000000-0000-4000-8000-000000000034",
+    "researchStatus": "pattern_inferred",
+    "researchNotes": "No direct email found on solarsquare.in; inferred shreya@solarsquare.in from co-founder convention nikhil@solarsquare.in.",
+    "attemptedSources": [
+      {
+        "id": "att-6",
+        "sourceLabel": "SolarSquare Website & Industry Profiles",
+        "sourceUrl": "https://www.solarsquare.in",
+        "outcome": "Only support@solarsquare.in on site; applied co-founder pattern",
+        "checkedAt": "2026-12-06T11:30:00.000Z"
+      }
+    ],
+    "lastResearchedAt": "2026-12-06T11:30:00.000Z"
+  },
+  {
+    "founderId": "20000000-0000-4000-8000-000000000035",
+    "researchStatus": "pattern_inferred",
+    "researchNotes": "No direct email found on solarsquare.in; inferred neeraj@solarsquare.in from co-founder convention nikhil@solarsquare.in.",
+    "attemptedSources": [
+      {
+        "id": "att-7",
+        "sourceLabel": "SolarSquare Website & Industry Profiles",
+        "sourceUrl": "https://www.solarsquare.in",
+        "outcome": "Only support@solarsquare.in on site; applied co-founder pattern",
+        "checkedAt": "2026-12-06T11:30:00.000Z"
+      }
+    ],
+    "lastResearchedAt": "2026-12-06T11:30:00.000Z"
+  },
+  {
+    "founderId": "20000000-0000-4000-8000-000000000022",
+    "researchStatus": "pattern_inferred",
+    "researchNotes": "Bolna AI publishes team contact sonam@bolna.ai (Sonam Bala) on bolna.ai; inferred maitreya@bolna.ai from first@bolna.ai convention.",
+    "attemptedSources": [
+      {
+        "id": "att-8",
+        "sourceLabel": "Bolna AI Press & Contact Pages",
+        "sourceUrl": "https://www.bolna.ai",
+        "outcome": "Found hello@bolna.ai and sonam@bolna.ai; inferred first@bolna.ai",
+        "checkedAt": "2026-12-06T11:30:00.000Z"
+      }
+    ],
+    "lastResearchedAt": "2026-12-06T11:30:00.000Z"
+  },
+  {
+    "founderId": "20000000-0000-4000-8000-000000000023",
+    "researchStatus": "pattern_inferred",
+    "researchNotes": "Bolna AI publishes team contact sonam@bolna.ai on bolna.ai; inferred prateek@bolna.ai from first@bolna.ai convention.",
+    "attemptedSources": [
+      {
+        "id": "att-9",
+        "sourceLabel": "Bolna AI Press & Contact Pages",
+        "sourceUrl": "https://www.bolna.ai",
+        "outcome": "Found hello@bolna.ai and sonam@bolna.ai; inferred first@bolna.ai",
+        "checkedAt": "2026-12-06T11:30:00.000Z"
+      }
+    ],
+    "lastResearchedAt": "2026-12-06T11:30:00.000Z"
+  },
+  {
+    "founderId": "20000000-0000-4000-8000-000000000001",
+    "researchStatus": "no_public_email_found",
+    "researchNotes": "Only generic role emails (support@appsmith.com, sales@appsmith.com) found on appsmith.com and GitHub. No personal email or naming pattern documented.",
+    "attemptedSources": [
+      {
+        "id": "att-10",
+        "sourceLabel": "Appsmith Website & GitHub",
+        "sourceUrl": "https://github.com/appsmithorg/appsmith",
+        "outcome": "Only generic support/sales addresses found",
+        "checkedAt": "2026-12-06T11:30:00.000Z"
+      }
+    ],
+    "lastResearchedAt": "2026-12-06T11:30:00.000Z"
+  },
+  {
+    "founderId": "20000000-0000-4000-8000-000000000002",
+    "researchStatus": "no_public_email_found",
+    "researchNotes": "Checked appsmith.com and GitHub handle @mohanarpit; no public personal email exposed.",
+    "attemptedSources": [
+      {
+        "id": "att-11",
+        "sourceLabel": "GitHub Profile (@mohanarpit) & Appsmith",
+        "sourceUrl": "https://github.com/mohanarpit",
+        "outcome": "No public email address found",
+        "checkedAt": "2026-12-06T11:30:00.000Z"
+      }
+    ],
+    "lastResearchedAt": "2026-12-06T11:30:00.000Z"
+  },
+  {
+    "founderId": "20000000-0000-4000-8000-000000000003",
+    "researchStatus": "no_public_email_found",
+    "researchNotes": "Checked appsmith.com and GitHub handle @Nikhil-Nandagopal; no public personal email exposed.",
+    "attemptedSources": [
+      {
+        "id": "att-12",
+        "sourceLabel": "Appsmith GitHub Contributors",
+        "sourceUrl": "https://github.com/appsmithorg/appsmith",
+        "outcome": "No public personal email found",
+        "checkedAt": "2026-12-06T11:30:00.000Z"
+      }
+    ],
+    "lastResearchedAt": "2026-12-06T11:30:00.000Z"
+  },
+  {
+    "founderId": "20000000-0000-4000-8000-000000000006",
+    "researchStatus": "no_public_email_found",
+    "researchNotes": "Sarvam AI routes inquiries via web form on sarvam.ai/contact-us; no public founder emails or personal address patterns published.",
+    "attemptedSources": [
+      {
+        "id": "att-13",
+        "sourceLabel": "Sarvam AI Contact Page & GitHub",
+        "sourceUrl": "https://www.sarvam.ai/contact-us",
+        "outcome": "Web form only; no personal email published",
+        "checkedAt": "2026-12-06T11:30:00.000Z"
+      }
+    ],
+    "lastResearchedAt": "2026-12-06T11:30:00.000Z"
+  },
+  {
+    "founderId": "20000000-0000-4000-8000-000000000007",
+    "researchStatus": "no_public_email_found",
+    "researchNotes": "Checked sarvam.ai/contact-us and arXiv queries; no public @sarvam.ai personal address verified.",
+    "attemptedSources": [
+      {
+        "id": "att-14",
+        "sourceLabel": "Sarvam AI Contact Page & Academic Search",
+        "sourceUrl": "https://www.sarvam.ai/contact-us",
+        "outcome": "No public founder email found",
+        "checkedAt": "2026-12-06T11:30:00.000Z"
+      }
+    ],
+    "lastResearchedAt": "2026-12-06T11:30:00.000Z"
+  },
+  {
+    "founderId": "20000000-0000-4000-8000-000000000008",
+    "researchStatus": "no_public_email_found",
+    "researchNotes": "Decentro lists hello@decentro.tech, support@decentro.tech, and pgsupport@decentro.tech; no public personal founder email or pattern found.",
+    "attemptedSources": [
+      {
+        "id": "att-15",
+        "sourceLabel": "Decentro Contact & Press Pages",
+        "sourceUrl": "https://decentro.tech",
+        "outcome": "Only role-based addresses published",
+        "checkedAt": "2026-12-06T11:30:00.000Z"
+      }
+    ],
+    "lastResearchedAt": "2026-12-06T11:30:00.000Z"
+  },
+  {
+    "founderId": "20000000-0000-4000-8000-000000000028",
+    "researchStatus": "no_public_email_found",
+    "researchNotes": "Qure.ai publishes corporate role addresses (partner@qure.ai, support@qure.ai, secretarial@qure.ai); no public founder email confirmed.",
+    "attemptedSources": [
+      {
+        "id": "att-16",
+        "sourceLabel": "Qure.ai Website & Publications",
+        "sourceUrl": "https://www.qure.ai",
+        "outcome": "Corporate role emails only",
+        "checkedAt": "2026-12-06T11:30:00.000Z"
+      }
+    ],
+    "lastResearchedAt": "2026-12-06T11:30:00.000Z"
+  },
+  {
+    "founderId": "20000000-0000-4000-8000-000000000029",
+    "researchStatus": "no_public_email_found",
+    "researchNotes": "Qure.ai publishes corporate role addresses only; no personal founder email confirmed.",
+    "attemptedSources": [
+      {
+        "id": "att-17",
+        "sourceLabel": "Qure.ai Website & Publications",
+        "sourceUrl": "https://www.qure.ai",
+        "outcome": "Corporate role emails only",
+        "checkedAt": "2026-12-06T11:30:00.000Z"
+      }
+    ],
+    "lastResearchedAt": "2026-12-06T11:30:00.000Z"
+  },
+  {
+    "founderId": "20000000-0000-4000-8000-000000000039",
+    "researchStatus": "needs_manual_review",
+    "researchNotes": "PR release lists marketing contact gowthami.k@darwinbox.in (first.lastinitial@darwinbox.in), whereas primary corporate web domain is darwinbox.com. Inference withheld across mismatched domains pending manual review.",
+    "attemptedSources": [
+      {
+        "id": "att-18",
+        "sourceLabel": "Darwinbox Website & PR Contact Search",
+        "sourceUrl": "https://darwinbox.com",
+        "outcome": "Found @darwinbox.in press contact; domain mismatch with darwinbox.com",
+        "checkedAt": "2026-12-06T11:30:00.000Z"
+      }
+    ],
+    "lastResearchedAt": "2026-12-06T11:30:00.000Z"
+  }
+]

@@ -1,4 +1,4 @@
-import { getPublicEnv, getServerEnv } from "@/lib/env";
+import { getPublicEnv, getServerEnv } from "../env";
 
 export interface SupabasePublicConfig {
   url: string;

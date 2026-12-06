@@ -156,12 +156,6 @@ export function validateSeedDataset(input: {
     if (evidenceIds.has(ev.id)) errors.push(`Duplicate evidence id: ${ev.id}`);
     evidenceIds.add(ev.id);
 
-    if (ev.entityType === "founder_email") {
-      errors.push(
-        `Phase 3 seed must not include founder_email evidence (${ev.id}).`
-      );
-    }
-
     if (!isHttpUrl(ev.sourceUrl)) {
       errors.push(`Invalid sourceUrl on evidence ${ev.id}`);
     }

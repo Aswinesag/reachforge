@@ -21,6 +21,21 @@ export type ResearchStatus =
   | "partial"
   | "unverified";
 
+export type FounderEmailResearchStatus =
+  | "not_researched"
+  | "research_in_progress"
+  | "public_email_found"
+  | "pattern_inferred"
+  | "no_public_email_found"
+  | "needs_manual_review";
+
+export type DnsCheckStatus =
+  | "mx_found"
+  | "no_mx"
+  | "dns_error"
+  | "timeout"
+  | "not_checked";
+
 export type EmailDiscoveryMethod =
   | "public_listed"
   | "pattern_inferred"
@@ -214,6 +229,10 @@ export interface Database {
           prior_companies: string[];
           last_researched_at: string | null;
           research_status: ResearchStatus;
+          email_research_status: FounderEmailResearchStatus;
+          email_research_notes: string | null;
+          email_research_attempts: Json;
+          email_last_researched_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -233,6 +252,10 @@ export interface Database {
           prior_companies?: string[];
           last_researched_at?: string | null;
           research_status?: ResearchStatus;
+          email_research_status?: FounderEmailResearchStatus;
+          email_research_notes?: string | null;
+          email_research_attempts?: Json;
+          email_last_researched_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -252,6 +275,10 @@ export interface Database {
           prior_companies?: string[];
           last_researched_at?: string | null;
           research_status?: ResearchStatus;
+          email_research_status?: FounderEmailResearchStatus;
+          email_research_notes?: string | null;
+          email_research_attempts?: Json;
+          email_last_researched_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -278,6 +305,8 @@ export interface Database {
           mx_records_present: boolean | null;
           mx_checked_at: string | null;
           mx_hosts: string[];
+          syntax_valid: boolean;
+          dns_check_status: DnsCheckStatus;
           confidence_score: number | null;
           verification_notes: string | null;
           last_verified_at: string | null;
@@ -296,6 +325,8 @@ export interface Database {
           mx_records_present?: boolean | null;
           mx_checked_at?: string | null;
           mx_hosts?: string[];
+          syntax_valid?: boolean;
+          dns_check_status?: DnsCheckStatus;
           confidence_score?: number | null;
           verification_notes?: string | null;
           last_verified_at?: string | null;
@@ -314,6 +345,8 @@ export interface Database {
           mx_records_present?: boolean | null;
           mx_checked_at?: string | null;
           mx_hosts?: string[];
+          syntax_valid?: boolean;
+          dns_check_status?: DnsCheckStatus;
           confidence_score?: number | null;
           verification_notes?: string | null;
           last_verified_at?: string | null;

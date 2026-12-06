@@ -1,5 +1,11 @@
 import { z } from "zod";
-import type { EmailDiscoveryMethod, EmailVerificationStatus } from "@/types";
+import type {
+  DnsCheckStatus,
+  EmailDiscoveryMethod,
+  EmailVerificationStatus,
+  FounderEmailResearchStatus,
+} from "../../types/database";
+import { validateEmailSyntax } from "./validation";
 
 const emailSyntaxSchema = z.string().trim().email();
 
@@ -8,7 +14,7 @@ const emailSyntaxSchema = z.string().trim().email();
  * domain delivery capability or mailbox existence.
  */
 export function isValidEmailSyntax(email: string): boolean {
-  return emailSyntaxSchema.safeParse(email).success;
+  return emailSyntaxSchema.safeParse(email).success && validateEmailSyntax(email).valid;
 }
 
 /**
@@ -31,7 +37,7 @@ export function getVerificationStatusLabel(status: EmailVerificationStatus): str
     case "public_source_confirmed":
       return "Public source confirmed";
     case "domain_mx_valid":
-      return "Domain MX present (mailbox unverified)";
+      return "Domain MX valid (mailbox unverified)";
     case "format_valid_only":
       return "Syntax valid only";
     case "domain_mx_missing":
@@ -51,3 +57,39 @@ export function getDiscoveryMethodLabel(method: EmailDiscoveryMethod): string {
       return "Candidate supplied";
   }
 }
+
+export function getDnsCheckStatusLabel(status: DnsCheckStatus): string {
+  switch (status) {
+    case "mx_found":
+      return "Domain MX valid";
+    case "no_mx":
+      return "No domain MX";
+    case "dns_error":
+      return "DNS lookup error";
+    case "timeout":
+      return "DNS lookup timeout";
+    case "not_checked":
+      return "MX not checked";
+  }
+}
+
+export function getEmailResearchStatusLabel(
+  status: FounderEmailResearchStatus
+): string {
+  switch (status) {
+    case "not_researched":
+      return "Not researched";
+    case "research_in_progress":
+      return "Research in progress";
+    case "public_email_found":
+      return "Public email found";
+    case "pattern_inferred":
+      return "Pattern inferred";
+    case "no_public_email_found":
+      return "No public email found";
+    case "needs_manual_review":
+      return "Needs manual review";
+  }
+}
+
+export * from "./validation";

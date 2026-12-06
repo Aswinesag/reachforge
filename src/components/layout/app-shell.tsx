@@ -61,7 +61,7 @@ const SIDEBAR_ITEMS: readonly SidebarNavItem[] = [
     label: "Email Studio",
     href: "/emails",
     icon: Mail,
-    implemented: false,
+    implemented: true,
   },
   {
     label: "Outreach Tracker",

@@ -62,6 +62,66 @@ const founderSchema = z.object({
   updatedAt: z.string().datetime(),
 });
 
+const founderEmailSchema = z.object({
+  id: z.string().uuid(),
+  founderId: z.string().uuid(),
+  emailAddress: z.string().email(),
+  domain: z.string().min(1),
+  discoveryMethod: z.enum([
+    "public_listed",
+    "pattern_inferred",
+    "candidate_supplied",
+  ]),
+  isPublic: z.boolean(),
+  inferencePattern: z.string().nullable(),
+  verificationStatus: z.enum([
+    "public_source_confirmed",
+    "domain_mx_valid",
+    "format_valid_only",
+    "domain_mx_missing",
+    "unverified",
+  ]),
+  mxRecordsPresent: z.boolean().nullable(),
+  mxCheckedAt: z.string().datetime().nullable(),
+  mxHosts: z.array(z.string()),
+  syntaxValid: z.boolean(),
+  dnsCheckStatus: z.enum([
+    "mx_found",
+    "no_mx",
+    "dns_error",
+    "timeout",
+    "not_checked",
+  ]),
+  confidenceScore: z.number().int().min(0).max(100).nullable(),
+  verificationNotes: z.string().nullable(),
+  lastVerifiedAt: z.string().datetime().nullable(),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+});
+
+const founderEmailResearchSchema = z.object({
+  founderId: z.string().uuid(),
+  researchStatus: z.enum([
+    "not_researched",
+    "research_in_progress",
+    "public_email_found",
+    "pattern_inferred",
+    "no_public_email_found",
+    "needs_manual_review",
+  ]),
+  researchNotes: z.string().nullable(),
+  attemptedSources: z.array(
+    z.object({
+      id: z.string().min(1),
+      sourceLabel: z.string().min(1),
+      sourceUrl: z.string().url().nullable(),
+      outcome: z.string().min(1),
+      checkedAt: z.string().datetime(),
+    })
+  ),
+  lastResearchedAt: z.string().datetime().nullable(),
+});
+
 const sourceEvidenceSchema = z.object({
   id: z.string().uuid(),
   entityType: z.enum(["startup", "founder", "founder_email"]),
@@ -95,6 +155,8 @@ function readJson(relativePath) {
 const rawStartups = readJson("src/data/seed/startups.json");
 const rawFounders = readJson("src/data/seed/founders.json");
 const rawEvidence = readJson("src/data/seed/source-evidence.json");
+const rawEmails = readJson("src/data/seed/founder-emails.json");
+const rawEmailResearch = readJson("src/data/seed/founder-email-research.json");
 
 const errors = [];
 
@@ -119,9 +181,27 @@ if (!parsedEvidence.success) {
   }
 }
 
+const parsedEmails = z.array(founderEmailSchema).safeParse(rawEmails);
+if (!parsedEmails.success) {
+  for (const issue of parsedEmails.error.issues) {
+    errors.push(`FounderEmail [${issue.path.join(".")}]: ${issue.message}`);
+  }
+}
+
+const parsedEmailResearch = z
+  .array(founderEmailResearchSchema)
+  .safeParse(rawEmailResearch);
+if (!parsedEmailResearch.success) {
+  for (const issue of parsedEmailResearch.error.issues) {
+    errors.push(`FounderEmailResearch [${issue.path.join(".")}]: ${issue.message}`);
+  }
+}
+
 const startups = parsedStartups.success ? parsedStartups.data : [];
 const founders = parsedFounders.success ? parsedFounders.data : [];
 const evidence = parsedEvidence.success ? parsedEvidence.data : [];
+const emails = parsedEmails.success ? parsedEmails.data : [];
+const emailResearch = parsedEmailResearch.success ? parsedEmailResearch.data : [];
 
 const startupIds = new Set();
 const slugs = new Set();
@@ -169,13 +249,39 @@ for (const s of startups) {
   }
 }
 
+// Validate founder emails
+const emailIds = new Set();
+const emailPairs = new Set();
+for (const em of emails) {
+  if (emailIds.has(em.id)) errors.push(`Duplicate email id: ${em.id}`);
+  emailIds.add(em.id);
+
+  if (!founderIds.has(em.founderId)) {
+    errors.push(`FounderEmail ${em.emailAddress} references unknown founder ${em.founderId}`);
+  }
+
+  const pair = `${em.founderId}::${em.emailAddress.toLowerCase()}`;
+  if (emailPairs.has(pair)) {
+    errors.push(`Duplicate email ${em.emailAddress} on founder ${em.founderId}`);
+  }
+  emailPairs.add(pair);
+
+  if (em.discoveryMethod === "public_listed" && !em.isPublic) {
+    errors.push(`Publicly listed email ${em.emailAddress} must have isPublic=true`);
+  }
+  if (em.discoveryMethod !== "public_listed" && em.isPublic) {
+    errors.push(`Non-public email ${em.emailAddress} must have isPublic=false`);
+  }
+  if (em.discoveryMethod === "pattern_inferred" && !em.inferencePattern) {
+    errors.push(`Pattern-inferred email ${em.emailAddress} missing inferencePattern`);
+  }
+}
+
 const startupEv = new Map();
 const founderEv = new Map();
+const emailEv = new Map();
 
 for (const ev of evidence) {
-  if (ev.entityType === "founder_email") {
-    errors.push(`Phase 3 seed must not contain founder_email evidence (${ev.id}).`);
-  }
   if (ev.sourceUrl && ev.sourceUrl.includes("vertexaisearch.cloud.google.com")) {
     errors.push(`Redirect URL in evidence ${ev.id}`);
   }
@@ -196,6 +302,36 @@ for (const ev of evidence) {
       list.push(ev);
       founderEv.set(ev.founderId, list);
     }
+  }
+  if (ev.entityType === "founder_email") {
+    if (!ev.founderEmailId || !emailIds.has(ev.founderEmailId)) {
+      errors.push(`Evidence ${ev.id} invalid founderEmailId.`);
+    } else {
+      const list = emailEv.get(ev.founderEmailId) ?? [];
+      list.push(ev);
+      emailEv.set(ev.founderEmailId, list);
+    }
+  }
+}
+
+for (const em of emails) {
+  const list = emailEv.get(em.id) ?? [];
+  if (em.discoveryMethod === "public_listed" && list.length === 0) {
+    errors.push(`Public email ${em.emailAddress} missing founder_email SourceEvidence`);
+  }
+  if (em.discoveryMethod === "pattern_inferred" && list.length === 0) {
+    errors.push(`Pattern-inferred email ${em.emailAddress} missing pattern SourceEvidence`);
+  }
+}
+
+const researchFounderIds = new Set();
+for (const rec of emailResearch) {
+  if (researchFounderIds.has(rec.founderId)) {
+    errors.push(`Duplicate email research record for founder ${rec.founderId}`);
+  }
+  researchFounderIds.add(rec.founderId);
+  if (!founderIds.has(rec.founderId)) {
+    errors.push(`Email research record references unknown founder ${rec.founderId}`);
   }
 }
 
@@ -227,9 +363,14 @@ console.log(
       valid: errors.length === 0,
       startups: startups.length,
       founders: founders.length,
+      founderEmails: emails.length,
+      emailResearchRecords: emailResearch.length,
       evidenceRecords: evidence.length,
       startupEvidenceRecords: evidence.filter((e) => e.entityType === "startup").length,
       founderEvidenceRecords: evidence.filter((e) => e.entityType === "founder").length,
+      founderEmailEvidenceRecords: evidence.filter(
+        (e) => e.entityType === "founder_email"
+      ).length,
       errors,
     },
     null,
