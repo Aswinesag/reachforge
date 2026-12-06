@@ -15,7 +15,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  consumeOAuthErrorFromUrl,
   getSupabaseAuthSession,
+  signInWithGoogleOAuth,
   signInWithSupabasePassword,
   signOutFromSupabase,
   signUpWithSupabasePassword,
@@ -27,6 +29,29 @@ interface SupabaseAuthControlProps {
   supabaseConfigured: boolean;
 }
 
+function GoogleIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0">
+      <path
+        fill="#4285F4"
+        d="M21.6 12.23c0-.7-.06-1.37-.18-2.02H12v3.83h5.38a4.6 4.6 0 0 1-1.99 3.02v2.5h3.22c1.89-1.74 2.99-4.3 2.99-7.33Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 22c2.7 0 4.96-.9 6.61-2.44l-3.22-2.5c-.9.6-2.04.96-3.39.96-2.6 0-4.8-1.76-5.59-4.12H3.08v2.58A9.99 9.99 0 0 0 12 22Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M6.41 13.9a5.99 5.99 0 0 1 0-3.8V7.52H3.08a9.99 9.99 0 0 0 0 8.96l3.33-2.58Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 5.98c1.47 0 2.79.51 3.83 1.5l2.87-2.87C16.95 2.99 14.7 2 12 2A9.99 9.99 0 0 0 3.08 7.52l3.33 2.58c.79-2.36 2.99-4.12 5.59-4.12Z"
+      />
+    </svg>
+  );
+}
+
 export function SupabaseAuthControl({
   supabaseConfigured,
 }: SupabaseAuthControlProps) {
@@ -36,6 +61,7 @@ export function SupabaseAuthControl({
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
+  const [oauthSubmitting, setOauthSubmitting] = React.useState(false);
   const [feedback, setFeedback] = React.useState<{
     type: "error" | "success";
     message: string;
@@ -48,6 +74,17 @@ export function SupabaseAuthControl({
     getSupabaseAuthSession().then((snapshot) => {
       if (!active) return;
       setUser(snapshot.user);
+
+      const oauthUrlError = consumeOAuthErrorFromUrl();
+      if (oauthUrlError) {
+        setFeedback({ type: "error", message: oauthUrlError });
+        setModalOpen(true);
+        return;
+      }
+
+      if (snapshot.error && !snapshot.user) {
+        setFeedback((prev) => prev ?? { type: "error", message: snapshot.error! });
+      }
     });
 
     const unsubscribe = subscribeToSupabaseAuth((snapshot) => {
@@ -110,6 +147,25 @@ export function SupabaseAuthControl({
       }
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setOauthSubmitting(true);
+    setFeedback(null);
+
+    try {
+      const res = await signInWithGoogleOAuth();
+      if (res.error) {
+        setFeedback({ type: "error", message: res.error });
+        setOauthSubmitting(false);
+      }
+    } catch {
+      setFeedback({
+        type: "error",
+        message: "Unable to start Google sign-in. Please try again.",
+      });
+      setOauthSubmitting(false);
     }
   };
 
@@ -242,7 +298,33 @@ export function SupabaseAuthControl({
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="mt-4 space-y-3">
+            <div className="mt-4">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="w-full justify-center gap-2"
+                disabled={submitting || oauthSubmitting}
+                onClick={() => void handleGoogleSignIn()}
+              >
+                {oauthSubmitting ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <GoogleIcon />
+                )}
+                <span>Continue with Google</span>
+              </Button>
+            </div>
+
+            <div className="my-3.5 flex items-center gap-2.5">
+              <div className="h-px flex-1 bg-border" />
+              <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                or with email
+              </span>
+              <div className="h-px flex-1 bg-border" />
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-3">
               <div className="space-y-1">
                 <Label htmlFor="auth-email" className="text-xs">
                   Email address
@@ -251,6 +333,7 @@ export function SupabaseAuthControl({
                   id="auth-email"
                   type="email"
                   required
+                  disabled={submitting || oauthSubmitting}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.edu.in"
@@ -266,6 +349,7 @@ export function SupabaseAuthControl({
                   type="password"
                   required
                   minLength={6}
+                  disabled={submitting || oauthSubmitting}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Minimum 6 characters"
@@ -281,7 +365,11 @@ export function SupabaseAuthControl({
                 >
                   Cancel
                 </Button>
-                <Button type="submit" size="sm" disabled={submitting}>
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={submitting || oauthSubmitting}
+                >
                   {submitting && <Loader2 className="size-3.5 animate-spin" />}
                   <span>
                     {authMode === "signin" ? "Sign In" : "Create Account"}

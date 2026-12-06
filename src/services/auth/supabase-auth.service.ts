@@ -12,6 +12,7 @@ export interface AuthStateSnapshot {
   configured: boolean;
   user: AuthUserSummary | null;
   accessToken: string | null;
+  error?: string | null;
 }
 
 export interface AuthActionResult {
@@ -20,18 +21,72 @@ export interface AuthActionResult {
   error: string | null;
 }
 
+const OAUTH_NEXT_STORAGE_KEY = "reachforge_oauth_next";
+
+export function consumeOAuthErrorFromUrl(): string | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+
+  const url = new URL(window.location.href);
+  const hashParams = new URLSearchParams(url.hash.replace(/^#/, ""));
+  const errorMessage =
+    url.searchParams.get("error_description") ??
+    hashParams.get("error_description") ??
+    url.searchParams.get("error") ??
+    hashParams.get("error");
+
+  if (!errorMessage) {
+    return null;
+  }
+
+  for (const key of ["error", "error_code", "error_description"]) {
+    url.searchParams.delete(key);
+    hashParams.delete(key);
+  }
+
+  const nextHash = hashParams.toString();
+  url.hash = nextHash ? `#${nextHash}` : "";
+  window.history.replaceState(window.history.state, "", url.toString());
+
+  return errorMessage;
+}
+
+export function consumeOAuthNextPath(fallback = "/dashboard"): string {
+  if (typeof window === "undefined") {
+    return fallback;
+  }
+
+  try {
+    const stored = window.sessionStorage.getItem(OAUTH_NEXT_STORAGE_KEY);
+    window.sessionStorage.removeItem(OAUTH_NEXT_STORAGE_KEY);
+    if (stored && stored.startsWith("/") && !stored.startsWith("//") && !stored.startsWith("/auth/")) {
+      return stored;
+    }
+  } catch {
+    // Ignore sessionStorage errors in restricted contexts.
+  }
+
+  return fallback;
+}
+
 export async function getSupabaseAuthSession(): Promise<AuthStateSnapshot> {
   if (!isSupabaseConfigured()) {
-    return { configured: false, user: null, accessToken: null };
+    return { configured: false, user: null, accessToken: null, error: null };
   }
   const client = createBrowserSupabaseClient();
   if (!client) {
-    return { configured: false, user: null, accessToken: null };
+    return { configured: false, user: null, accessToken: null, error: null };
   }
 
   const { data, error } = await client.auth.getSession();
   if (error || !data.session?.user) {
-    return { configured: true, user: null, accessToken: null };
+    return {
+      configured: true,
+      user: null,
+      accessToken: null,
+      error: error?.message ?? null,
+    };
   }
 
   return {
@@ -41,6 +96,7 @@ export async function getSupabaseAuthSession(): Promise<AuthStateSnapshot> {
       email: data.session.user.email ?? null,
     },
     accessToken: data.session.access_token,
+    error: null,
   };
 }
 
@@ -96,6 +152,43 @@ export async function signUpWithSupabasePassword(
     needsEmailConfirmation: Boolean(data.user && !hasSession),
     error: null,
   };
+}
+
+export async function signInWithGoogleOAuth(): Promise<{ error: string | null }> {
+  const client = createBrowserSupabaseClient();
+  if (!client) {
+    return { error: "Supabase is not configured." };
+  }
+
+  if (typeof window !== "undefined") {
+    try {
+      const currentPath = `${window.location.pathname}${window.location.search}`;
+      if (currentPath && !currentPath.startsWith("/auth/")) {
+        window.sessionStorage.setItem(OAUTH_NEXT_STORAGE_KEY, currentPath);
+      }
+    } catch {
+      // Ignore sessionStorage errors in restricted browser contexts.
+    }
+  }
+
+  const redirectTo =
+    typeof window !== "undefined"
+      ? `${window.location.origin}/auth/callback`
+      : undefined;
+
+  const { error } = await client.auth.signInWithOAuth({
+    provider: "google",
+    options: redirectTo
+      ? {
+          redirectTo,
+          queryParams: {
+            prompt: "select_account",
+          },
+        }
+      : undefined,
+  });
+
+  return { error: error?.message ?? null };
 }
 
 export async function signOutFromSupabase(): Promise<{ error: string | null }> {
