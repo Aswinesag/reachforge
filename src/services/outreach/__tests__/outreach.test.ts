@@ -674,4 +674,44 @@ describe("ReachForge Phase 6 Cold Email Generation & Persistence", () => {
       (globalThis as { window?: unknown }).window = originalWindow;
     }
   });
+
+  test("treats localhost Ollama as unavailable on hosted serverless runtimes", async () => {
+    const previousVercel = process.env.VERCEL;
+    process.env.VERCEL = "1";
+
+    try {
+      const adapter = new OllamaLlmAdapter({
+        baseUrl: "http://127.0.0.1:11434",
+        modelId: "qwen2.5:7b-instruct",
+        fetchFn: async () => {
+          throw new Error("Should not attempt loopback fetch on Vercel");
+        },
+      });
+
+      assert.equal(adapter.isConfigured(), false);
+      const status = await adapter.checkStatus();
+      assert.equal(status.available, false);
+      assert.ok(status.message.includes("hosted serverless"));
+
+      const context = buildEmailGenerationContext({
+        candidate: createTestCandidate(),
+        startup: createTestStartup(),
+        founder: createTestFounder(),
+        ...createTestEvidence(),
+      });
+      const prompt = buildEmailGenerationPrompt(context, "professional");
+
+      await assert.rejects(
+        () => adapter.generate(prompt),
+        (err: unknown) =>
+          err instanceof LlmAdapterError && err.code === "PROVIDER_NOT_CONFIGURED"
+      );
+    } finally {
+      if (previousVercel === undefined) {
+        delete process.env.VERCEL;
+      } else {
+        process.env.VERCEL = previousVercel;
+      }
+    }
+  });
 });

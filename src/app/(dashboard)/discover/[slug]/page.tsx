@@ -202,9 +202,12 @@ export default async function StartupDetailPage({
               Researched Founders ({founders.length})
             </h3>
           </div>
-          <span className="text-xs text-muted-foreground">
-            Email discovery deferred to Phase 4+
-          </span>
+          <Link
+            href="/emails?tab=research"
+            className="text-xs font-medium text-foreground underline underline-offset-4"
+          >
+            Verify emails in Email Studio
+          </Link>
         </div>
 
         <div className="grid gap-4 md:grid-cols-2">
@@ -342,10 +345,10 @@ export default async function StartupDetailPage({
                   href={ev.sourceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-mono text-[11px] text-foreground underline underline-offset-4"
+                  className="inline-flex items-center gap-1 break-all font-mono text-[11px] text-foreground underline underline-offset-4"
                 >
                   <span>{ev.sourceUrl}</span>
-                  <ExternalLink className="size-3" />
+                  <ExternalLink className="size-3 shrink-0" />
                 </a>
               )}
             </div>

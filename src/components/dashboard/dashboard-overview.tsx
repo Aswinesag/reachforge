@@ -30,6 +30,10 @@ import {
   type PersistenceMode,
 } from "@/services/candidate/candidate.service";
 import type { CatalogSummaryStats } from "@/services/discovery/startup-discovery.service";
+import {
+  getOutreachDraftRepository,
+  getOutreachEventRepository,
+} from "@/services/outreach/outreach.service";
 import type { CandidateOnboardingProfile } from "@/types";
 
 interface DashboardOverviewProps {
@@ -48,16 +52,28 @@ export function DashboardOverview({
     supabaseConfigured ? "supabase" : "local_draft"
   );
   const [updatedAt, setUpdatedAt] = React.useState<string | null>(null);
+  const [outreachCounts, setOutreachCounts] = React.useState<{
+    drafts: number;
+    events: number;
+  }>({ drafts: 0, events: 0 });
 
   React.useEffect(() => {
     let active = true;
     const repo = getCandidateProfileRepository();
 
-    repo.loadProfile().then((result) => {
+    Promise.all([
+      repo.loadProfile(),
+      getOutreachDraftRepository().listDrafts(),
+      getOutreachEventRepository().listAllEvents(),
+    ]).then(([result, draftsRes, eventsRes]) => {
       if (!active) return;
       setProfile(result.profile);
       setPersistenceMode(result.mode);
       setUpdatedAt(result.updatedAt);
+      setOutreachCounts({
+        drafts: draftsRes.drafts.length,
+        events: eventsRes.events.length,
+      });
       setLoading(false);
     });
 
@@ -149,9 +165,9 @@ export function DashboardOverview({
               : "Welcome to ReachForge"}
           </h2>
           <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            Build an accurate candidate profile so upcoming discovery and matching
-            modules can rank Indian startup founders based on real overlap—not
-            generic outreach templates.
+            Build a grounded candidate profile, inspect researched Indian
+            startups and deterministic founder matches, and compose
+            evidence-backed cold emails in Email Studio.
           </p>
         </div>
 
@@ -348,7 +364,14 @@ export function DashboardOverview({
               <CardDescription>
                 {catalogSummary.startupCount} researched Indian startups indexed
                 ({catalogSummary.corroboratedStartupCount} corroborated across
-                multiple sources). Compatibility ranking arrives in Phase 4.
+                multiple sources). View ranked matches under{" "}
+                <Link
+                  href="/matches"
+                  className="font-medium text-foreground underline underline-offset-4"
+                >
+                  Your Matches
+                </Link>
+                .
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -379,8 +402,15 @@ export function DashboardOverview({
               <CardTitle className="pt-2">Founder Research</CardTitle>
               <CardDescription>
                 {catalogSummary.founderCount} founder profiles backed by{" "}
-                {catalogSummary.evidenceCount} SourceEvidence records. Email
-                discovery is intentionally deferred to later phases.
+                {catalogSummary.evidenceCount} SourceEvidence records. Inspect
+                researched emails and DNS MX checks inside{" "}
+                <Link
+                  href="/emails?tab=research"
+                  className="font-medium text-foreground underline underline-offset-4"
+                >
+                  Email Studio
+                </Link>
+                .
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -403,13 +433,19 @@ export function DashboardOverview({
                 <span className="flex size-8 items-center justify-center rounded-md border border-border bg-surface-subtle text-foreground">
                   <Send className="size-4" />
                 </span>
-                <Badge variant="neutral">0 drafts · 0 events</Badge>
+                <Badge variant={outreachCounts.drafts > 0 ? "verified" : "neutral"}>
+                  {loading
+                    ? "Loading..."
+                    : `${outreachCounts.drafts} draft${outreachCounts.drafts === 1 ? "" : "s"} · ${outreachCounts.events} event${outreachCounts.events === 1 ? "" : "s"}`}
+                </Badge>
               </div>
               <CardTitle className="pt-2">Outreach Activity</CardTitle>
               <CardDescription>
-                No cold-email drafts or outreach events recorded. Draft
-                generation, editing, and test-only sending arrive in later
-                phases.
+                {loading
+                  ? "Reading saved drafts and outreach activity..."
+                  : outreachCounts.drafts === 0 && outreachCounts.events === 0
+                    ? "No cold-email drafts or test-send events recorded yet. Compose grounded drafts or run controlled self-test sends in Email Studio."
+                    : `${outreachCounts.drafts} saved draft${outreachCounts.drafts === 1 ? "" : "s"} and ${outreachCounts.events} logged activity event${outreachCounts.events === 1 ? "" : "s"} stored in ${persistenceMode === "supabase" ? "Supabase" : "Local Draft Mode"}.`}
               </CardDescription>
             </CardHeader>
             <CardContent className="flex gap-2">

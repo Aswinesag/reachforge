@@ -67,7 +67,7 @@ const SIDEBAR_ITEMS: readonly SidebarNavItem[] = [
     label: "Outreach Tracker",
     href: "/outreach",
     icon: Send,
-    implemented: false,
+    implemented: true,
   },
 ];
 
@@ -164,11 +164,11 @@ export function AppShell({ children, supabaseConfigured }: AppShellProps) {
 
         <div className="border-t border-border p-4">
           <div className="rounded-md border border-border bg-surface-subtle p-3 text-xs">
-            <p className="font-medium text-foreground">Phase 3 Workspace</p>
+            <p className="font-medium text-foreground">ReachForge Workspace</p>
             <p className="mt-1 leading-relaxed text-muted-foreground">
               {supabaseConfigured
-                ? "Supabase connected. Startup catalog served via curated seed repository."
-                : "Curated Indian startup repository active. Profile drafts save locally."}
+                ? "Supabase connected. Curated catalog served via validated seed repository."
+                : "Curated Indian startup catalog active. Candidate drafts save locally."}
             </p>
           </div>
         </div>

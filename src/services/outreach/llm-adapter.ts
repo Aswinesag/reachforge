@@ -53,6 +53,30 @@ function normalizeBaseUrl(url: string): string {
   return url.replace(/\/+$/, "");
 }
 
+function isLoopbackUrl(rawUrl: string | null): boolean {
+  if (!rawUrl) return false;
+  try {
+    const parsed = new URL(rawUrl);
+    const host = parsed.hostname.toLowerCase();
+    return (
+      host === "127.0.0.1" ||
+      host === "localhost" ||
+      host === "::1" ||
+      host === "[::1]"
+    );
+  } catch {
+    return false;
+  }
+}
+
+function isHostedServerlessRuntime(): boolean {
+  return Boolean(
+    process.env.VERCEL ||
+      process.env.VERCEL_ENV ||
+      process.env.AWS_LAMBDA_FUNCTION_NAME
+  );
+}
+
 function isAbortError(error: unknown): boolean {
   return (
     (error instanceof Error && error.name === "AbortError") ||
@@ -121,10 +145,28 @@ export class OllamaLlmAdapter implements LlmProviderAdapter {
   }
 
   isConfigured(): boolean {
-    return Boolean(this.baseUrl && this.modelId);
+    if (!this.baseUrl || !this.modelId) return false;
+    if (isHostedServerlessRuntime() && isLoopbackUrl(this.baseUrl)) {
+      return false;
+    }
+    return true;
   }
 
   async checkStatus(): Promise<LlmProviderPublicStatus> {
+    if (isHostedServerlessRuntime() && isLoopbackUrl(this.baseUrl)) {
+      return {
+        provider: this.providerId,
+        label: "Ollama (Local Open-Weight Inference)",
+        configured: false,
+        available: false,
+        model: this.modelId,
+        message:
+          "Default localhost Ollama is unavailable on hosted serverless deployments. Manual draft creation remains active.",
+        setupHint:
+          "Configure a reachable OpenAI-compatible remote endpoint (REACHFORGE_LLM_PROVIDER=openai_compatible, LLM_COMPAT_BASE_URL, LLM_COMPAT_MODEL) or run ReachForge locally with Ollama.",
+      };
+    }
+
     const setupHint = `Start local Ollama ("ollama serve") and ensure model "${this.modelId}" is pulled ("ollama pull ${this.modelId}").`;
 
     try {
@@ -194,6 +236,15 @@ export class OllamaLlmAdapter implements LlmProviderAdapter {
   async generate(
     prompt: RenderedGenerationPrompt
   ): Promise<LlmRawGenerationResponse> {
+    if (isHostedServerlessRuntime() && isLoopbackUrl(this.baseUrl)) {
+      throw new LlmAdapterError(
+        "PROVIDER_NOT_CONFIGURED",
+        this.providerId,
+        "Default localhost Ollama cannot be reached from a deployed serverless environment.",
+        "Configure REACHFORGE_LLM_PROVIDER=openai_compatible with LLM_COMPAT_BASE_URL and LLM_COMPAT_MODEL, or compose drafts manually."
+      );
+    }
+
     const setupHint = `Ensure Ollama is running ("ollama serve") and model "${this.modelId}" is pulled ("ollama pull ${this.modelId}").`;
 
     let response: Response;
@@ -296,7 +347,11 @@ export class OpenAiCompatibleLlmAdapter implements LlmProviderAdapter {
   }
 
   isConfigured(): boolean {
-    return Boolean(this.baseUrl && this.modelId);
+    if (!this.baseUrl || !this.modelId) return false;
+    if (isHostedServerlessRuntime() && isLoopbackUrl(this.baseUrl)) {
+      return false;
+    }
+    return true;
   }
 
   private buildEndpoint(pathSuffix: string): string {

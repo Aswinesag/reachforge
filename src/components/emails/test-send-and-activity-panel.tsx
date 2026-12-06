@@ -243,20 +243,26 @@ export function TestSendAndActivityPanel({
                     {smtpStatus.testRecipientEmail}
                   </span>
                 </div>
-                <p className="text-muted-foreground">
-                  Test sends are locked server-side to this candidate-owned
-                  address. Local Mailpit web UI (when running Mailpit on default
-                  ports):{" "}
-                  <a
-                    href={smtpStatus.mailpitWebUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-mono text-foreground underline underline-offset-4"
-                  >
-                    <span>{smtpStatus.mailpitWebUrl}</span>
-                    <ExternalLink className="size-3" />
-                  </a>
-                </p>
+                {smtpStatus.isLocalSmtp ? (
+                  <p className="text-muted-foreground">
+                    Test sends are locked server-side to this candidate-owned
+                    address via local SMTP. Inspect captured messages in Mailpit:{" "}
+                    <a
+                      href={smtpStatus.mailpitWebUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 break-all font-mono text-foreground underline underline-offset-4"
+                    >
+                      <span>{smtpStatus.mailpitWebUrl}</span>
+                      <ExternalLink className="size-3 shrink-0" />
+                    </a>
+                  </p>
+                ) : (
+                  <p className="text-muted-foreground">
+                    Test sends are locked server-side to this candidate-owned
+                    address via configured server SMTP transport.
+                  </p>
+                )}
               </div>
             ) : (
               <div className="space-y-2">
@@ -274,12 +280,14 @@ export function TestSendAndActivityPanel({
                 {smtpStatus?.smtpError && (
                   <p className="text-destructive">• {smtpStatus.smtpError}</p>
                 )}
-                <div className="rounded border border-border bg-card p-2.5 font-mono text-[11px] text-muted-foreground">
-                  Local Mailpit setup: run Mailpit (`localhost:1025` SMTP,{" "}
+                <div className="rounded border border-border bg-card p-2.5 font-mono text-[11px] break-words text-muted-foreground">
+                  Draft saving and activity history stay active without SMTP.
+                  Local development: run Mailpit (`localhost:1025` SMTP,{" "}
                   <span className="text-foreground">http://localhost:8025</span>{" "}
-                  web inbox) and set `REACHFORGE_TEST_RECIPIENT_EMAIL`,
-                  `SMTP_HOST=127.0.0.1`, `SMTP_PORT=1025`, and
-                  `SMTP_FROM_EMAIL` in `.env.local`.
+                  inbox) with `REACHFORGE_TEST_RECIPIENT_EMAIL`,
+                  `SMTP_HOST=127.0.0.1`, `SMTP_PORT=1025`, and `SMTP_FROM_EMAIL`.
+                  Production deployments must use a real SMTP relay (never
+                  Mailpit).
                 </div>
               </div>
             )}
@@ -325,17 +333,18 @@ export function TestSendAndActivityPanel({
                       SMTP Message ID: {dispatchFeedback.smtpMessageId}
                     </p>
                   )}
-                  {dispatchFeedback.type === "success" && smtpStatus && (
+                  {dispatchFeedback.type === "success" &&
+                    smtpStatus?.isLocalSmtp && (
                     <p>
                       Inspect the captured email in{" "}
                       <a
                         href={smtpStatus.mailpitWebUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-mono underline underline-offset-4"
+                        className="inline-flex items-center gap-1 break-all font-mono underline underline-offset-4"
                       >
                         <span>Mailpit ({smtpStatus.mailpitWebUrl})</span>
-                        <ExternalLink className="size-3" />
+                        <ExternalLink className="size-3 shrink-0" />
                       </a>
                     </p>
                   )}

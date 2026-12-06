@@ -1385,10 +1385,10 @@ export function EmailResearchWorkspace({
                                         href={ev.sourceUrl}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="inline-flex items-center gap-1 font-mono text-foreground underline underline-offset-4"
+                                        className="inline-flex items-center gap-1 break-all font-mono text-foreground underline underline-offset-4"
                                       >
                                         <span>{ev.sourceUrl}</span>
-                                        <ExternalLink className="size-3" />
+                                        <ExternalLink className="size-3 shrink-0" />
                                       </a>
                                     )}
                                   </div>

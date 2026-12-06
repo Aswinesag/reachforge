@@ -117,7 +117,14 @@ export function DiscoveryWorkspace({
           </div>
           <p className="text-sm text-muted-foreground">
             Browse source-attributed Indian startups and inspect their
-            researched founders. Compatibility ranking arrives in Phase 4.
+            researched founders. View personalized compatibility rankings in{" "}
+            <Link
+              href="/matches"
+              className="font-medium text-foreground underline underline-offset-4"
+            >
+              Your Matches
+            </Link>
+            .
           </p>
         </div>
 

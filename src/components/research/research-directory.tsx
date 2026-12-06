@@ -59,8 +59,21 @@ export function ResearchDirectory({ founders }: ResearchDirectoryProps) {
           </div>
           <p className="text-sm text-muted-foreground">
             Inspect source-attributed founder profiles across the curated Indian
-            startup dataset. Email discovery and matching are deferred to later
-            phases.
+            startup dataset. Open{" "}
+            <Link
+              href="/matches"
+              className="font-medium text-foreground underline underline-offset-4"
+            >
+              Your Matches
+            </Link>{" "}
+            for ranking or{" "}
+            <Link
+              href="/emails"
+              className="font-medium text-foreground underline underline-offset-4"
+            >
+              Email Studio
+            </Link>{" "}
+            for contact verification and outreach drafting.
           </p>
         </div>
       </section>

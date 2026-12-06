@@ -275,9 +275,17 @@ export default async function FounderProfilePage({
                 </p>
               )}
 
-              <div className="rounded-md border border-border bg-surface-subtle/50 p-3 text-[11px] text-muted-foreground">
-                Email discovery, public-vs-inferred verification, and outreach
-                drafting are not active in Phase 3.
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-surface-subtle/50 p-3 text-[11px] text-muted-foreground">
+                <span>
+                  Review email provenance or compose a grounded outreach draft
+                  for {founder.fullName}.
+                </span>
+                <Link
+                  href={`/emails?founderId=${founder.id}`}
+                  className="font-medium text-foreground underline underline-offset-4"
+                >
+                  Open in Email Studio
+                </Link>
               </div>
             </div>
           </div>
@@ -328,10 +336,10 @@ export default async function FounderProfilePage({
                   href={ev.sourceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-mono text-[11px] text-foreground underline underline-offset-4"
+                  className="inline-flex items-center gap-1 break-all font-mono text-[11px] text-foreground underline underline-offset-4"
                 >
                   <span>{ev.sourceUrl}</span>
-                  <ExternalLink className="size-3" />
+                  <ExternalLink className="size-3 shrink-0" />
                 </a>
               )}
             </div>
