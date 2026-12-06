@@ -24,6 +24,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import type { SmtpPublicStatus } from "@/services/outreach/outreach.service";
+import { getSupabaseAuthSession } from "@/services/auth/supabase-auth.service";
 import type {
   Founder,
   OutreachDraft,
@@ -124,9 +125,17 @@ export function TestSendAndActivityPanel({
     setDispatchFeedback(null);
 
     try {
+      const authSnapshot = await getSupabaseAuthSession();
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      if (authSnapshot.accessToken) {
+        headers.Authorization = `Bearer ${authSnapshot.accessToken}`;
+      }
+
       const response = await fetch("/api/outreach/test-send", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({
           draftId: activeDraft.id,
           founderId: activeDraft.founderId,

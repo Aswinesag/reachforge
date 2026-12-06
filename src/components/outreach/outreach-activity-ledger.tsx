@@ -41,18 +41,26 @@ export function OutreachActivityLedger({
 
   React.useEffect(() => {
     let active = true;
-    Promise.all([
-      getOutreachDraftRepository().listDrafts(),
-      getOutreachEventRepository().listAllEvents(),
-    ]).then(([draftsRes, eventsRes]) => {
-      if (!active) return;
-      setDrafts(draftsRes.drafts);
-      setEvents(eventsRes.events);
-      setMode(draftsRes.mode);
-      setLoading(false);
-    });
+    const load = () => {
+      Promise.all([
+        getOutreachDraftRepository().listDrafts(),
+        getOutreachEventRepository().listAllEvents(),
+      ]).then(([draftsRes, eventsRes]) => {
+        if (!active) return;
+        setDrafts(draftsRes.drafts);
+        setEvents(eventsRes.events);
+        setMode(draftsRes.mode);
+        setLoading(false);
+      });
+    };
+
+    load();
+    const handleAuthChanged = () => load();
+    window.addEventListener("reachforge:auth-changed", handleAuthChanged);
+
     return () => {
       active = false;
+      window.removeEventListener("reachforge:auth-changed", handleAuthChanged);
     };
   }, []);
 

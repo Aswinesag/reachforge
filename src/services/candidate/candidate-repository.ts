@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { createBrowserSupabaseClient } from "../../lib/supabase/client";
 import { isSupabaseConfigured } from "../../lib/supabase/config";
+import { getAuthenticatedUserFromClient } from "../../lib/supabase/session-helper";
 import {
   candidateOnboardingProfileSchema,
   type CandidateOnboardingProfile,
@@ -11,6 +12,7 @@ export type PersistenceMode = "local_draft" | "supabase";
 
 export interface LoadedCandidateProfile {
   profile: CandidateOnboardingProfile | null;
+  candidateId?: string | null;
   mode: PersistenceMode;
   updatedAt: string | null;
   notice?: string;
@@ -18,6 +20,7 @@ export interface LoadedCandidateProfile {
 
 export interface SavedCandidateProfile {
   profile: CandidateOnboardingProfile;
+  candidateId?: string | null;
   mode: PersistenceMode;
   updatedAt: string;
   notice?: string;
@@ -136,15 +139,32 @@ export class SupabaseCandidateRepository implements CandidateProfileRepository {
     }
 
     const localSnapshot = await this.localMirror.loadProfile();
+    const session = await getAuthenticatedUserFromClient(client);
+
+    if (session.hasSessionApi && !session.userId) {
+      return {
+        ...localSnapshot,
+        mode: "local_draft",
+        notice:
+          localSnapshot.notice ??
+          "Sign in to sync your profile with Supabase PostgreSQL. Running in Local Draft Mode.",
+      };
+    }
+
     const candidateEmail = localSnapshot.profile?.email;
-    if (!candidateEmail) {
+    if (!session.userId && !candidateEmail) {
       return localSnapshot;
     }
 
-    const { data, error } = await client
+    const query = client
       .from("candidates")
-      .select("cv_parsed_data, updated_at")
-      .eq("email", candidateEmail)
+      .select("id, cv_parsed_data, updated_at");
+
+    const { data, error } = await (
+      session.userId
+        ? query.eq("user_id", session.userId)
+        : query.eq("email", candidateEmail!)
+    )
       .order("updated_at", { ascending: false })
       .limit(1)
       .maybeSingle();
@@ -166,8 +186,11 @@ export class SupabaseCandidateRepository implements CandidateProfileRepository {
       return localSnapshot;
     }
 
+    await this.localMirror.saveProfile(parsedProfile.data);
+
     return {
       profile: parsedProfile.data,
+      candidateId: data.id,
       mode: "supabase",
       updatedAt: data.updated_at,
     };
@@ -184,6 +207,16 @@ export class SupabaseCandidateRepository implements CandidateProfileRepository {
       return localSaved;
     }
 
+    const session = await getAuthenticatedUserFromClient(client);
+    if (session.hasSessionApi && !session.userId) {
+      return {
+        ...localSaved,
+        mode: "local_draft",
+        notice:
+          "Saved in Local Draft Mode. Sign in to sync your profile to Supabase PostgreSQL.",
+      };
+    }
+
     const degreeSummary = [
       validated.education.degree,
       validated.education.fieldOfStudy,
@@ -193,6 +226,7 @@ export class SupabaseCandidateRepository implements CandidateProfileRepository {
       .join(" · ");
 
     const payload = {
+      ...(session.userId ? { user_id: session.userId } : {}),
       full_name: validated.fullName,
       email: validated.email,
       location: validated.preferredLocations[0] ?? null,
@@ -206,10 +240,12 @@ export class SupabaseCandidateRepository implements CandidateProfileRepository {
       cv_parsed_data: validated as unknown as Json,
     };
 
-    const { data: existing, error: existingError } = await client
-      .from("candidates")
-      .select("id")
-      .eq("email", validated.email)
+    const existingQuery = client.from("candidates").select("id");
+    const { data: existing, error: existingError } = await (
+      session.userId
+        ? existingQuery.eq("user_id", session.userId)
+        : existingQuery.eq("email", validated.email)
+    )
       .limit(1)
       .maybeSingle();
 
@@ -226,12 +262,12 @@ export class SupabaseCandidateRepository implements CandidateProfileRepository {
           .from("candidates")
           .update(payload)
           .eq("id", existing.id)
-          .select("updated_at")
+          .select("id, updated_at")
           .single()
       : await client
           .from("candidates")
           .insert(payload)
-          .select("updated_at")
+          .select("id, updated_at")
           .single();
 
     if (result.error || !result.data) {
@@ -244,6 +280,7 @@ export class SupabaseCandidateRepository implements CandidateProfileRepository {
 
     return {
       profile: validated,
+      candidateId: result.data.id,
       mode: "supabase",
       updatedAt: result.data.updated_at,
       notice: "Profile saved to Supabase PostgreSQL.",

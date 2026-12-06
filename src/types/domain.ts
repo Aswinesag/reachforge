@@ -127,6 +127,7 @@ export const candidateParsedCvSchema = z.object({
 
 export const candidateSchema = z.object({
   id: z.string().uuid(),
+  userId: z.string().uuid().nullable().optional(),
   fullName: z.string().min(1),
   email: z.string().email(),
   headline: z.string().nullable(),
@@ -285,6 +286,7 @@ export const draftEvidenceReferenceSchema = z.object({
 
 export const outreachDraftSchema = z.object({
   id: z.string().uuid(),
+  userId: z.string().uuid().nullable().optional(),
   candidateId: z.string().min(1),
   founderId: z.string().uuid(),
   founderEmailId: z.string().uuid().nullable(),
@@ -306,6 +308,7 @@ export const outreachDraftSchema = z.object({
 
 export const outreachEventSchema = z.object({
   id: z.string().uuid(),
+  userId: z.string().uuid().nullable().optional(),
   draftId: z.string().uuid(),
   candidateId: z.string().min(1),
   founderId: z.string().uuid(),

@@ -100,6 +100,7 @@ export interface Database {
       candidates: {
         Row: {
           id: string;
+          user_id: string | null;
           full_name: string;
           email: string;
           headline: string | null;
@@ -119,6 +120,7 @@ export interface Database {
         };
         Insert: {
           id?: string;
+          user_id?: string | null;
           full_name: string;
           email: string;
           headline?: string | null;
@@ -138,6 +140,7 @@ export interface Database {
         };
         Update: {
           id?: string;
+          user_id?: string | null;
           full_name?: string;
           email?: string;
           headline?: string | null;
@@ -447,6 +450,7 @@ export interface Database {
       founder_matches: {
         Row: {
           id: string;
+          user_id: string | null;
           candidate_id: string;
           founder_id: string;
           startup_id: string;
@@ -464,6 +468,7 @@ export interface Database {
         };
         Insert: {
           id?: string;
+          user_id?: string | null;
           candidate_id: string;
           founder_id: string;
           startup_id: string;
@@ -481,6 +486,7 @@ export interface Database {
         };
         Update: {
           id?: string;
+          user_id?: string | null;
           candidate_id?: string;
           founder_id?: string;
           startup_id?: string;
@@ -523,6 +529,7 @@ export interface Database {
       outreach_drafts: {
         Row: {
           id: string;
+          user_id: string | null;
           candidate_id: string;
           founder_id: string;
           founder_email_id: string | null;
@@ -543,6 +550,7 @@ export interface Database {
         };
         Insert: {
           id?: string;
+          user_id?: string | null;
           candidate_id: string;
           founder_id: string;
           founder_email_id?: string | null;
@@ -563,6 +571,7 @@ export interface Database {
         };
         Update: {
           id?: string;
+          user_id?: string | null;
           candidate_id?: string;
           founder_id?: string;
           founder_email_id?: string | null;
@@ -615,6 +624,7 @@ export interface Database {
       outreach_events: {
         Row: {
           id: string;
+          user_id: string | null;
           draft_id: string;
           candidate_id: string;
           founder_id: string;
@@ -633,6 +643,7 @@ export interface Database {
         };
         Insert: {
           id?: string;
+          user_id?: string | null;
           draft_id: string;
           candidate_id: string;
           founder_id: string;
@@ -651,6 +662,7 @@ export interface Database {
         };
         Update: {
           id?: string;
+          user_id?: string | null;
           draft_id?: string;
           candidate_id?: string;
           founder_id?: string;

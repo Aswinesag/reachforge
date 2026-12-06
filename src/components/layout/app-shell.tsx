@@ -10,12 +10,11 @@ import {
   Mail,
   Menu,
   Send,
-  ShieldCheck,
   Sparkles,
   UserCircle,
   X,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { SupabaseAuthControl } from "@/components/auth/supabase-auth-control";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -232,12 +231,7 @@ export function AppShell({ children, supabaseConfigured }: AppShellProps) {
           </div>
 
           <div className="flex items-center gap-2">
-            <Badge variant={supabaseConfigured ? "verified" : "inferred"}>
-              <ShieldCheck className="size-3" />
-              <span>
-                {supabaseConfigured ? "Supabase Ready" : "Local Draft Mode"}
-              </span>
-            </Badge>
+            <SupabaseAuthControl supabaseConfigured={supabaseConfigured} />
           </div>
         </header>
 

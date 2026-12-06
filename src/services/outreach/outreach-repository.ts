@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { createBrowserSupabaseClient } from "../../lib/supabase/client";
 import { isSupabaseConfigured } from "../../lib/supabase/config";
+import { getAuthenticatedUserFromClient } from "../../lib/supabase/session-helper";
 import {
   outreachDraftSchema,
   type Json,
@@ -280,9 +281,18 @@ export class SupabaseOutreachDraftRepository implements OutreachDraftRepository 
       return localResult;
     }
 
-    const { data, error } = await client
-      .from("outreach_drafts")
-      .select("*")
+    const session = await getAuthenticatedUserFromClient(client);
+    if (session.hasSessionApi && !session.userId) {
+      return {
+        ...localResult,
+        mode: "local_draft",
+      };
+    }
+
+    const baseQuery = client.from("outreach_drafts").select("*");
+    const { data, error } = await (
+      session.userId ? baseQuery.eq("user_id", session.userId) : baseQuery
+    )
       .order("updated_at", { ascending: false })
       .limit(50);
 
@@ -300,6 +310,7 @@ export class SupabaseOutreachDraftRepository implements OutreachDraftRepository 
     for (const row of data) {
       const parsed = outreachDraftSchema.safeParse({
         id: row.id,
+        userId: row.user_id ?? null,
         candidateId: row.candidate_id,
         founderId: row.founder_id,
         founderEmailId: row.founder_email_id,
@@ -342,14 +353,60 @@ export class SupabaseOutreachDraftRepository implements OutreachDraftRepository 
   ): Promise<SavedOutreachDraftResult> {
     const localSaved = await this.localMirror.saveDraft(input);
     const client = this.getClient();
-    if (!client || !UUID_REGEX.test(localSaved.draft.candidateId)) {
+    if (!client) {
       return localSaved;
     }
 
-    const record = localSaved.draft;
+    const session = await getAuthenticatedUserFromClient(client);
+    if (session.hasSessionApi && !session.userId) {
+      return {
+        ...localSaved,
+        mode: "local_draft",
+        notice:
+          "Draft saved locally in Local Draft Mode. Sign in to sync drafts with Supabase PostgreSQL.",
+      };
+    }
+
+    let resolvedCandidateId = localSaved.draft.candidateId;
+    if (!UUID_REGEX.test(resolvedCandidateId) && session.userId) {
+      const { data: candRow, error: candError } = await client
+        .from("candidates")
+        .select("id")
+        .eq("user_id", session.userId)
+        .limit(1)
+        .maybeSingle();
+
+      if (candError) {
+        return {
+          ...localSaved,
+          mode: "local_draft",
+          notice: `Supabase candidate lookup failed (${candError.message}). Saved in Local Draft Mode instead.`,
+        };
+      }
+      if (!candRow?.id) {
+        return {
+          ...localSaved,
+          mode: "local_draft",
+          notice:
+            "Save your Candidate Profile while signed in before syncing drafts to Supabase; saved in Local Draft Mode.",
+        };
+      }
+      resolvedCandidateId = candRow.id;
+    }
+
+    if (!UUID_REGEX.test(resolvedCandidateId)) {
+      return localSaved;
+    }
+
+    const record: OutreachDraft = {
+      ...localSaved.draft,
+      candidateId: resolvedCandidateId,
+      ...(session.userId ? { userId: session.userId } : {}),
+    };
     const payload = {
       id: record.id,
-      candidate_id: record.candidateId,
+      ...(session.userId ? { user_id: session.userId } : {}),
+      candidate_id: resolvedCandidateId,
       founder_id: record.founderId,
       founder_email_id: record.founderEmailId,
       match_id: record.matchId,
@@ -380,8 +437,9 @@ export class SupabaseOutreachDraftRepository implements OutreachDraftRepository 
     }
 
     const eventResult = await this.eventRepo.recordEvent({
+      userId: session.userId,
       draftId: record.id,
-      candidateId: record.candidateId,
+      candidateId: resolvedCandidateId,
       founderId: record.founderId,
       eventType: isNew ? "draft_created" : "draft_updated",
       status: "recorded",
@@ -412,19 +470,39 @@ export class SupabaseOutreachDraftRepository implements OutreachDraftRepository 
     const localDraft = localAfter.drafts.find((d) => d.id === draftId);
 
     const client = this.getClient();
-    if (!client || (localDraft && !UUID_REGEX.test(localDraft.candidateId))) {
+    if (!client) {
       return {
         mode: "local_draft",
         persistedToSupabase: false,
-        notice:
-          "Draft status updated in Local Draft Mode only.",
+        notice: "Draft status updated in Local Draft Mode only.",
       };
     }
 
-    const { data, error } = await client
+    const session = await getAuthenticatedUserFromClient(client);
+    if (session.hasSessionApi && !session.userId) {
+      return {
+        mode: "local_draft",
+        persistedToSupabase: false,
+        notice: "Sign in to sync draft status with Supabase. Updated locally.",
+      };
+    }
+
+    if (localDraft && !UUID_REGEX.test(localDraft.candidateId) && !session.userId) {
+      return {
+        mode: "local_draft",
+        persistedToSupabase: false,
+        notice: "Draft status updated in Local Draft Mode only.",
+      };
+    }
+
+    const updateQuery = client
       .from("outreach_drafts")
       .update({ status, last_edited_at: new Date().toISOString() })
-      .eq("id", draftId)
+      .eq("id", draftId);
+
+    const { data, error } = await (
+      session.userId ? updateQuery.eq("user_id", session.userId) : updateQuery
+    )
       .select("id")
       .maybeSingle();
 
@@ -453,10 +531,15 @@ export class SupabaseOutreachDraftRepository implements OutreachDraftRepository 
       return { mode: "local_draft", notice: "Draft removed locally." };
     }
 
-    const { error } = await client
-      .from("outreach_drafts")
-      .delete()
-      .eq("id", draftId);
+    const session = await getAuthenticatedUserFromClient(client);
+    if (session.hasSessionApi && !session.userId) {
+      return { mode: "local_draft", notice: "Draft removed locally." };
+    }
+
+    const deleteQuery = client.from("outreach_drafts").delete().eq("id", draftId);
+    const { error } = await (
+      session.userId ? deleteQuery.eq("user_id", session.userId) : deleteQuery
+    );
 
     if (error) {
       return {

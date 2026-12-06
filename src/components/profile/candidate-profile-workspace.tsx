@@ -79,20 +79,31 @@ export function CandidateProfileWorkspace({
     let active = true;
     const repo = getCandidateProfileRepository();
 
-    repo.loadProfile().then((result) => {
-      if (!active) return;
-      if (result.profile) {
-        setProfile(result.profile);
-      }
-      setPersistenceMode(result.mode);
-      if (result.notice) {
-        setStatusBanner({ type: "error", message: result.notice });
-      }
-      setLoading(false);
-    });
+    const load = () => {
+      repo.loadProfile().then((result) => {
+        if (!active) return;
+        if (result.profile) {
+          setProfile(result.profile);
+        }
+        setPersistenceMode(result.mode);
+        if (
+          result.notice &&
+          (result.notice.toLowerCase().includes("failed") ||
+            result.notice.toLowerCase().includes("could not"))
+        ) {
+          setStatusBanner({ type: "error", message: result.notice });
+        }
+        setLoading(false);
+      });
+    };
+
+    load();
+    const handleAuthChanged = () => load();
+    window.addEventListener("reachforge:auth-changed", handleAuthChanged);
 
     return () => {
       active = false;
+      window.removeEventListener("reachforge:auth-changed", handleAuthChanged);
     };
   }, []);
 

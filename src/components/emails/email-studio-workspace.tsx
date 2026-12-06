@@ -135,6 +135,8 @@ export function EmailStudioWorkspace({
 }: EmailStudioWorkspaceProps) {
   const [candidateProfile, setCandidateProfile] =
     React.useState<CandidateOnboardingProfile | null>(null);
+  const [candidateRowId, setCandidateRowId] =
+    React.useState<string>("local-candidate");
   const [profileLoaded, setProfileLoaded] = React.useState(false);
 
   const [emailOverlay, setEmailOverlay] =
@@ -305,40 +307,48 @@ export function EmailStudioWorkspace({
   React.useEffect(() => {
     let active = true;
 
-    Promise.all([
-      getCandidateProfileRepository().loadProfile(),
-      Promise.resolve(getEmailResearchRepository().loadOverlay()),
-      getOutreachDraftRepository().listDrafts(),
-      getOutreachEventRepository().listAllEvents(),
-      fetchProviderStatusData(),
-      fetchSmtpStatusData(),
-    ]).then(
-      ([
-        profileResult,
-        overlayResult,
-        draftsResult,
-        eventsResult,
-        statusData,
-        smtpData,
-      ]) => {
-        if (!active) return;
-        setCandidateProfile(profileResult.profile);
-        setProfileLoaded(true);
-        setEmailOverlay(overlayResult);
-        setSavedDrafts(draftsResult.drafts);
-        setOutreachEvents(eventsResult.events);
-        setPersistenceMode(draftsResult.mode);
-        setDefaultProvider(statusData.defaultProvider);
-        setSelectedProvider((prev) => prev || statusData.defaultProvider);
-        setProviderStatuses(statusData.providers);
-        setStatusLoading(false);
-        setSmtpStatus(smtpData);
-        setSmtpStatusLoading(false);
-      }
-    );
+    const loadAllData = () => {
+      Promise.all([
+        getCandidateProfileRepository().loadProfile(),
+        Promise.resolve(getEmailResearchRepository().loadOverlay()),
+        getOutreachDraftRepository().listDrafts(),
+        getOutreachEventRepository().listAllEvents(),
+        fetchProviderStatusData(),
+        fetchSmtpStatusData(),
+      ]).then(
+        ([
+          profileResult,
+          overlayResult,
+          draftsResult,
+          eventsResult,
+          statusData,
+          smtpData,
+        ]) => {
+          if (!active) return;
+          setCandidateProfile(profileResult.profile);
+          setCandidateRowId(profileResult.candidateId ?? "local-candidate");
+          setProfileLoaded(true);
+          setEmailOverlay(overlayResult);
+          setSavedDrafts(draftsResult.drafts);
+          setOutreachEvents(eventsResult.events);
+          setPersistenceMode(draftsResult.mode);
+          setDefaultProvider(statusData.defaultProvider);
+          setSelectedProvider((prev) => prev || statusData.defaultProvider);
+          setProviderStatuses(statusData.providers);
+          setStatusLoading(false);
+          setSmtpStatus(smtpData);
+          setSmtpStatusLoading(false);
+        }
+      );
+    };
+
+    loadAllData();
+    const handleAuthChanged = () => loadAllData();
+    window.addEventListener("reachforge:auth-changed", handleAuthChanged);
 
     return () => {
       active = false;
+      window.removeEventListener("reachforge:auth-changed", handleAuthChanged);
     };
   }, [fetchProviderStatusData, fetchSmtpStatusData]);
 
@@ -634,7 +644,7 @@ export function EmailStudioWorkspace({
           tone,
           provider: selectedProvider,
           candidateProfile,
-          candidateId: "local-candidate",
+          candidateId: candidateRowId,
           match: selectedMatch ?? undefined,
         }),
       });
@@ -692,6 +702,7 @@ export function EmailStudioWorkspace({
   }, [
     selectedFounder,
     candidateProfile,
+    candidateRowId,
     selectedFounderEmailId,
     tone,
     selectedProvider,
@@ -793,7 +804,7 @@ export function EmailStudioWorkspace({
       const repo = getOutreachDraftRepository();
       const saved = await repo.saveDraft({
         id: activeDraftId ?? undefined,
-        candidateId: "local-candidate",
+        candidateId: candidateRowId,
         founderId: selectedFounder.id,
         founderEmailId: selectedFounderEmailId || null,
         matchId: null,

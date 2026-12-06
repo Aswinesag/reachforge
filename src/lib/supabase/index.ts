@@ -7,6 +7,7 @@ export {
 export { createBrowserSupabaseClient } from "./client";
 export {
   createAdminSupabaseClient,
+  createAuthenticatedServerSupabaseClient,
   createServerSupabaseClient,
   requireServerSupabaseClient,
   SupabaseNotConfiguredError,

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { loadCuratedCatalog } from "@/lib/seed/load-seed";
 import {
   createAdminSupabaseClient,
-  createServerSupabaseClient,
+  createAuthenticatedServerSupabaseClient,
 } from "@/lib/supabase/server";
 import {
   getTestSendStatusPayload,
@@ -40,8 +40,26 @@ export async function POST(request: Request) {
   }
 
   const catalog = loadCuratedCatalog();
-  const supabase =
-    createAdminSupabaseClient() ?? createServerSupabaseClient();
+
+  const authHeader = request.headers.get("authorization") ?? "";
+  const bearerToken = authHeader.toLowerCase().startsWith("bearer ")
+    ? authHeader.slice(7).trim()
+    : "";
+
+  const userScopedSupabase = bearerToken
+    ? createAuthenticatedServerSupabaseClient(bearerToken)
+    : null;
+  const supabase = userScopedSupabase ?? createAdminSupabaseClient();
+
+  let resolvedOwnerUserId: string | null = null;
+  if (userScopedSupabase) {
+    try {
+      const { data: authData } = await userScopedSupabase.auth.getUser();
+      resolvedOwnerUserId = authData.user?.id ?? null;
+    } catch {
+      resolvedOwnerUserId = null;
+    }
+  }
 
   const result = await handleControlledTestSendRequest({
     clientKey,
@@ -64,10 +82,13 @@ export async function POST(request: Request) {
           try {
             const { data, error } = await supabase
               .from("outreach_drafts")
-              .select("id, candidate_id, founder_id, subject, body, status")
+              .select("id, user_id, candidate_id, founder_id, subject, body, status")
               .eq("id", draftId)
               .maybeSingle();
             if (error || !data) return null;
+            if (data.user_id && !resolvedOwnerUserId) {
+              resolvedOwnerUserId = data.user_id;
+            }
             return {
               id: data.id,
               candidateId: data.candidate_id,
@@ -86,9 +107,11 @@ export async function POST(request: Request) {
           if (!UUID_REGEX.test(event.candidateId)) {
             return { persisted: false };
           }
+          const ownerUserId = event.userId ?? resolvedOwnerUserId ?? null;
           try {
             const { error } = await supabase.from("outreach_events").insert({
               id: event.id,
+              ...(ownerUserId ? { user_id: ownerUserId } : {}),
               draft_id: event.draftId,
               candidate_id: event.candidateId,
               founder_id: event.founderId,

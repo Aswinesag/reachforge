@@ -925,5 +925,187 @@ describe("ReachForge Phase 7 Controlled Test Sending & Activity Tracking", () =>
         assert.match(listed.notice ?? "", /Supabase activity query failed/i);
       });
     });
+
+    test("unauthenticated browser sessions skip Supabase REST queries and use Local Draft Mode cleanly", async () => {
+      await withMockLocalStorage(async () => {
+        let fromCallCount = 0;
+        const mockSignedOutClient = {
+          auth: {
+            getSession: async () => ({ data: { session: null }, error: null }),
+          },
+          from: () => {
+            fromCallCount += 1;
+            throw new Error("Should not query PostgREST while signed out");
+          },
+        } as unknown as BrowserSupabaseCandidateClient &
+          BrowserSupabaseDraftClient &
+          BrowserSupabaseLike;
+
+        const candRepo = new SupabaseCandidateRepository(
+          () => mockSignedOutClient
+        );
+        const draftRepo = new SupabaseOutreachDraftRepository(
+          () => mockSignedOutClient
+        );
+        const eventRepo = new SupabaseOutreachEventRepository(
+          () => mockSignedOutClient
+        );
+
+        const savedCand = await candRepo.saveProfile(createProfileFixture());
+        assert.equal(savedCand.mode, "local_draft");
+        const loadedCand = await candRepo.loadProfile();
+        assert.equal(loadedCand.mode, "local_draft");
+        assert.equal(loadedCand.profile?.email, "aarav@example.edu.in");
+
+        const savedDraft = await draftRepo.saveDraft({
+          candidateId: "local-candidate",
+          founderId: FOUNDER_ID,
+          founderEmailId: null,
+          matchId: null,
+          subject: "Signed Out Local Draft",
+          body: "Should save strictly to localStorage with zero network calls.",
+          generationMode: "manual_edited",
+          tone: "professional",
+          personalizationSignals: [],
+          evidenceReferences: [],
+          generationProvider: null,
+          modelIdentifier: null,
+          generatedAt: null,
+          status: "draft",
+        });
+        assert.equal(savedDraft.mode, "local_draft");
+
+        const draftsList = await draftRepo.listDrafts();
+        assert.equal(draftsList.mode, "local_draft");
+        assert.equal(draftsList.drafts.length, 1);
+
+        const eventsList = await eventRepo.listAllEvents();
+        assert.equal(eventsList.mode, "local_draft");
+        assert.equal(eventsList.events.length, 1);
+
+        assert.equal(fromCallCount, 0);
+      });
+    });
+
+    test("authenticated sessions scope candidate, draft, and event persistence to auth.uid() user_id", async () => {
+      await withMockLocalStorage(async () => {
+        const AUTH_USER_ID = "77777777-7777-4777-8777-777777777777";
+        const recordedCandidateInserts: Array<Record<string, unknown>> = [];
+        const recordedDraftUpserts: Array<Record<string, unknown>> = [];
+        const recordedEventInserts: Array<Record<string, unknown>> = [];
+        const queriedUserFilters: Array<{ table: string; column: string; value: unknown }> = [];
+
+        const mockAuthedClient = {
+          auth: {
+            getSession: async () => ({
+              data: {
+                session: {
+                  user: { id: AUTH_USER_ID, email: "aarav@example.edu.in" },
+                },
+              },
+              error: null,
+            }),
+          },
+          from: (table: string) => ({
+            select: () => ({
+              eq: (column: string, value: unknown) => {
+                queriedUserFilters.push({ table, column, value });
+                return {
+                  limit: () => ({
+                    maybeSingle: async () => ({
+                      data:
+                        table === "candidates" &&
+                        recordedCandidateInserts.length > 0
+                          ? { id: CANDIDATE_UUID }
+                          : null,
+                      error: null,
+                    }),
+                  }),
+                  order: () => ({
+                    limit: async () => ({
+                      data: [],
+                      error: null,
+                    }),
+                  }),
+                };
+              },
+            }),
+            insert: (payload: Record<string, unknown>) => {
+              if (table === "candidates") {
+                recordedCandidateInserts.push(payload);
+                return {
+                  select: () => ({
+                    single: async () => ({
+                      data: {
+                        id: CANDIDATE_UUID,
+                        updated_at: "2026-12-06T12:30:00.000Z",
+                      },
+                      error: null,
+                    }),
+                  }),
+                };
+              }
+              if (table === "outreach_events") {
+                recordedEventInserts.push(payload);
+                return Promise.resolve({ error: null });
+              }
+              return Promise.resolve({ error: null });
+            },
+            upsert: async (payload: Record<string, unknown>) => {
+              if (table === "outreach_drafts") {
+                recordedDraftUpserts.push(payload);
+              }
+              return { error: null };
+            },
+          }),
+        } as unknown as BrowserSupabaseCandidateClient &
+          BrowserSupabaseDraftClient &
+          BrowserSupabaseLike;
+
+        const candRepo = new SupabaseCandidateRepository(
+          () => mockAuthedClient
+        );
+        const savedProfile = await candRepo.saveProfile(createProfileFixture());
+        assert.equal(savedProfile.mode, "supabase");
+        assert.equal(savedProfile.candidateId, CANDIDATE_UUID);
+        assert.equal(recordedCandidateInserts[0]?.user_id, AUTH_USER_ID);
+
+        const draftRepo = new SupabaseOutreachDraftRepository(
+          () => mockAuthedClient
+        );
+        const savedDraft = await draftRepo.saveDraft({
+          candidateId: "local-candidate",
+          founderId: FOUNDER_ID,
+          founderEmailId: null,
+          matchId: null,
+          subject: "Owner Scoped Draft",
+          body: "Should resolve candidateId via user_id and persist draft + event.",
+          generationMode: "manual_edited",
+          tone: "professional",
+          personalizationSignals: [],
+          evidenceReferences: [],
+          generationProvider: null,
+          modelIdentifier: null,
+          generatedAt: null,
+          status: "draft",
+        });
+
+        assert.equal(savedDraft.mode, "supabase");
+        assert.equal(savedDraft.draft.candidateId, CANDIDATE_UUID);
+        assert.equal(savedDraft.draft.userId, AUTH_USER_ID);
+        assert.equal(recordedDraftUpserts[0]?.user_id, AUTH_USER_ID);
+        assert.equal(recordedDraftUpserts[0]?.candidate_id, CANDIDATE_UUID);
+        assert.equal(recordedEventInserts[0]?.user_id, AUTH_USER_ID);
+        assert.equal(recordedEventInserts[0]?.candidate_id, CANDIDATE_UUID);
+        assert.ok(
+          queriedUserFilters.some(
+            (q) =>
+              q.table === "candidates" &&
+              q.column === "user_id" &&
+              q.value === AUTH_USER_ID
+          )
+        );
+      });
+    });
   });
 });

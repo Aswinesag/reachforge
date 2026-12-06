@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { createBrowserSupabaseClient } from "../../lib/supabase/client";
 import { isSupabaseConfigured } from "../../lib/supabase/config";
+import { getAuthenticatedUserFromClient } from "../../lib/supabase/session-helper";
 import type {
   Json,
   OutreachEvent,
@@ -26,6 +27,7 @@ export interface RecordedOutreachEventResult {
 
 export interface RecordOutreachEventInput {
   id?: string;
+  userId?: string | null;
   draftId: string;
   candidateId: string;
   founderId: string;
@@ -110,6 +112,7 @@ export function buildOutreachEventRecord(
 
   return outreachEventSchema.parse({
     id: input.id ?? createEventUuid(),
+    userId: input.userId ?? null,
     draftId: input.draftId,
     candidateId: input.candidateId,
     founderId: input.founderId,
@@ -239,6 +242,7 @@ export class SupabaseOutreachEventRepository
   private mapRow(row: Record<string, unknown>): OutreachEvent | null {
     const parsed = outreachEventSchema.safeParse({
       id: row.id,
+      userId: row.user_id ?? null,
       draftId: row.draft_id,
       candidateId: row.candidate_id,
       founderId: row.founder_id,
@@ -270,9 +274,18 @@ export class SupabaseOutreachEventRepository
       return localResult;
     }
 
-    const { data, error } = await client
-      .from("outreach_events")
-      .select("*")
+    const session = await getAuthenticatedUserFromClient(client);
+    if (session.hasSessionApi && !session.userId) {
+      return {
+        ...localResult,
+        mode: "local_draft",
+      };
+    }
+
+    const baseQuery = client.from("outreach_events").select("*");
+    const { data, error } = await (
+      session.userId ? baseQuery.eq("user_id", session.userId) : baseQuery
+    )
       .order("occurred_at", { ascending: false })
       .limit(200);
 
@@ -313,13 +326,24 @@ export class SupabaseOutreachEventRepository
   ): Promise<RecordedOutreachEventResult> {
     const localRecorded = await this.localMirror.recordEvent(input);
     const client = this.getClient();
-    if (!client || !UUID_REGEX.test(localRecorded.event.candidateId)) {
+    if (!client) {
+      return localRecorded;
+    }
+
+    const session = await getAuthenticatedUserFromClient(client);
+    if (session.hasSessionApi && !session.userId) {
+      return localRecorded;
+    }
+
+    if (!UUID_REGEX.test(localRecorded.event.candidateId)) {
       return localRecorded;
     }
 
     const ev = localRecorded.event;
+    const ownerUserId = input.userId ?? session.userId ?? null;
     const { error } = await client.from("outreach_events").insert({
       id: ev.id,
+      ...(ownerUserId ? { user_id: ownerUserId } : {}),
       draft_id: ev.draftId,
       candidate_id: ev.candidateId,
       founder_id: ev.founderId,
@@ -346,7 +370,7 @@ export class SupabaseOutreachEventRepository
     }
 
     return {
-      event: ev,
+      event: ownerUserId ? { ...ev, userId: ownerUserId } : ev,
       mode: "supabase",
       persistedToSupabase: true,
     };

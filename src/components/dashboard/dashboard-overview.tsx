@@ -61,24 +61,31 @@ export function DashboardOverview({
     let active = true;
     const repo = getCandidateProfileRepository();
 
-    Promise.all([
-      repo.loadProfile(),
-      getOutreachDraftRepository().listDrafts(),
-      getOutreachEventRepository().listAllEvents(),
-    ]).then(([result, draftsRes, eventsRes]) => {
-      if (!active) return;
-      setProfile(result.profile);
-      setPersistenceMode(result.mode);
-      setUpdatedAt(result.updatedAt);
-      setOutreachCounts({
-        drafts: draftsRes.drafts.length,
-        events: eventsRes.events.length,
+    const load = () => {
+      Promise.all([
+        repo.loadProfile(),
+        getOutreachDraftRepository().listDrafts(),
+        getOutreachEventRepository().listAllEvents(),
+      ]).then(([result, draftsRes, eventsRes]) => {
+        if (!active) return;
+        setProfile(result.profile);
+        setPersistenceMode(result.mode);
+        setUpdatedAt(result.updatedAt);
+        setOutreachCounts({
+          drafts: draftsRes.drafts.length,
+          events: eventsRes.events.length,
+        });
+        setLoading(false);
       });
-      setLoading(false);
-    });
+    };
+
+    load();
+    const handleAuthChanged = () => load();
+    window.addEventListener("reachforge:auth-changed", handleAuthChanged);
 
     return () => {
       active = false;
+      window.removeEventListener("reachforge:auth-changed", handleAuthChanged);
     };
   }, []);
 
