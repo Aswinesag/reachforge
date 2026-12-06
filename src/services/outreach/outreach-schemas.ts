@@ -93,3 +93,39 @@ export type SaveOutreachDraftInput = z.infer<
 export type LlmProviderPublicStatus = z.infer<
   typeof llmProviderPublicStatusSchema
 >;
+
+export const testSendDraftSnapshotSchema = z.object({
+  id: z.string().uuid(),
+  candidateId: z.string().trim().min(1),
+  founderId: z.string().uuid(),
+  subject: z.string().trim().min(1, "Draft subject cannot be empty.").max(180),
+  body: z.string().trim().min(1, "Draft body cannot be empty.").max(4000),
+  status: outreachDraftStatusSchema,
+});
+
+export const testSendRequestSchema = z.object({
+  draftId: z.string().uuid(),
+  founderId: z.string().uuid(),
+  confirmed: z.literal(true, {
+    message: "Explicit user confirmation is required before test dispatch.",
+  }),
+  requestedRecipient: z.string().trim().max(254).optional(),
+  draftSnapshot: testSendDraftSnapshotSchema.optional(),
+});
+
+export const smtpPublicStatusSchema = z.object({
+  configured: z.boolean(),
+  recipientConfigured: z.boolean(),
+  testRecipientEmail: z.string().email().nullable(),
+  recipientError: z.string().nullable(),
+  smtpConfigured: z.boolean(),
+  smtpError: z.string().nullable(),
+  isLocalSmtp: z.boolean(),
+  mailpitWebUrl: z.string().url(),
+});
+
+export type TestSendDraftSnapshot = z.infer<
+  typeof testSendDraftSnapshotSchema
+>;
+export type TestSendRequest = z.infer<typeof testSendRequestSchema>;
+export type SmtpPublicStatus = z.infer<typeof smtpPublicStatusSchema>;

@@ -95,13 +95,24 @@ export const outreachDraftStatusSchema = z.enum([
 
 export const outreachEventTypeSchema = z.enum([
   "draft_created",
+  "draft_updated",
   "draft_edited",
   "copied_to_clipboard",
+  "test_send_requested",
+  "test_send_accepted",
+  "test_send_failed",
   "test_email_sent",
   "marked_sent_externally",
   "reply_logged",
   "follow_up_scheduled",
   "archived",
+]);
+
+export const outreachEventStatusSchema = z.enum([
+  "recorded",
+  "pending",
+  "accepted",
+  "failed",
 ]);
 
 export const candidateParsedCvSchema = z.object({
@@ -296,11 +307,22 @@ export const outreachDraftSchema = z.object({
 export const outreachEventSchema = z.object({
   id: z.string().uuid(),
   draftId: z.string().uuid(),
-  candidateId: z.string().uuid(),
+  candidateId: z.string().min(1),
   founderId: z.string().uuid(),
   eventType: outreachEventTypeSchema,
+  status: outreachEventStatusSchema.default("recorded"),
   recipientEmail: z.string().email().nullable(),
   isTestSend: z.boolean(),
+  provider: z.string().nullable().default(null),
+  smtpMessageId: z.string().nullable().default(null),
+  errorCode: z.string().nullable().default(null),
+  errorMessage: z.string().nullable().default(null),
+  metadata: z
+    .record(
+      z.string(),
+      z.union([z.string(), z.number(), z.boolean(), z.null()])
+    )
+    .default({}),
   notes: z.string().nullable(),
   occurredAt: z.string().datetime(),
   createdAt: z.string().datetime(),

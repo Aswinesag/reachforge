@@ -49,9 +49,12 @@ import {
 import {
   countWords,
   getOutreachDraftRepository,
+  getOutreachEventRepository,
   type GeneratedEmailResult,
   type LlmProviderPublicStatus,
+  type SmtpPublicStatus,
 } from "@/services/outreach/outreach.service";
+import { TestSendAndActivityPanel } from "@/components/emails/test-send-and-activity-panel";
 import type {
   CandidateOnboardingProfile,
   DraftEvidenceReference,
@@ -63,6 +66,7 @@ import type {
   LlmProviderId,
   OutreachDraft,
   OutreachDraftStatus,
+  OutreachEvent,
   PersonalizationSignal,
   SourceEvidence,
   Startup,
@@ -142,9 +146,16 @@ export function EmailStudioWorkspace({
     });
 
   const [savedDrafts, setSavedDrafts] = React.useState<OutreachDraft[]>([]);
+  const [outreachEvents, setOutreachEvents] = React.useState<OutreachEvent[]>([]);
   const [persistenceMode, setPersistenceMode] = React.useState<
     "local_draft" | "supabase"
   >("local_draft");
+
+  // SMTP Test Dispatch Configuration Status
+  const [smtpStatus, setSmtpStatus] = React.useState<SmtpPublicStatus | null>(
+    null
+  );
+  const [smtpStatusLoading, setSmtpStatusLoading] = React.useState(true);
 
   // LLM Provider Configuration Status
   const [defaultProvider, setDefaultProvider] =
@@ -251,6 +262,37 @@ export function EmailStudioWorkspace({
     }
   }, []);
 
+  const fetchSmtpStatusData = React.useCallback(async (): Promise<SmtpPublicStatus> => {
+    try {
+      const response = await fetch("/api/outreach/test-send", {
+        method: "GET",
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      return (await response.json()) as SmtpPublicStatus;
+    } catch {
+      return {
+        configured: false,
+        recipientConfigured: false,
+        testRecipientEmail: null,
+        recipientError: "Unable to query server test-send configuration.",
+        smtpConfigured: false,
+        smtpError: "Unable to query server SMTP status.",
+        isLocalSmtp: false,
+        mailpitWebUrl: "http://localhost:8025",
+      };
+    }
+  }, []);
+
+  const loadSmtpStatus = React.useCallback(async () => {
+    setSmtpStatusLoading(true);
+    const data = await fetchSmtpStatusData();
+    setSmtpStatus(data);
+    setSmtpStatusLoading(false);
+  }, [fetchSmtpStatusData]);
+
   const loadProviderStatuses = React.useCallback(async () => {
     setStatusLoading(true);
     const data = await fetchProviderStatusData();
@@ -267,24 +309,38 @@ export function EmailStudioWorkspace({
       getCandidateProfileRepository().loadProfile(),
       Promise.resolve(getEmailResearchRepository().loadOverlay()),
       getOutreachDraftRepository().listDrafts(),
+      getOutreachEventRepository().listAllEvents(),
       fetchProviderStatusData(),
-    ]).then(([profileResult, overlayResult, draftsResult, statusData]) => {
-      if (!active) return;
-      setCandidateProfile(profileResult.profile);
-      setProfileLoaded(true);
-      setEmailOverlay(overlayResult);
-      setSavedDrafts(draftsResult.drafts);
-      setPersistenceMode(draftsResult.mode);
-      setDefaultProvider(statusData.defaultProvider);
-      setSelectedProvider((prev) => prev || statusData.defaultProvider);
-      setProviderStatuses(statusData.providers);
-      setStatusLoading(false);
-    });
+      fetchSmtpStatusData(),
+    ]).then(
+      ([
+        profileResult,
+        overlayResult,
+        draftsResult,
+        eventsResult,
+        statusData,
+        smtpData,
+      ]) => {
+        if (!active) return;
+        setCandidateProfile(profileResult.profile);
+        setProfileLoaded(true);
+        setEmailOverlay(overlayResult);
+        setSavedDrafts(draftsResult.drafts);
+        setOutreachEvents(eventsResult.events);
+        setPersistenceMode(draftsResult.mode);
+        setDefaultProvider(statusData.defaultProvider);
+        setSelectedProvider((prev) => prev || statusData.defaultProvider);
+        setProviderStatuses(statusData.providers);
+        setStatusLoading(false);
+        setSmtpStatus(smtpData);
+        setSmtpStatusLoading(false);
+      }
+    );
 
     return () => {
       active = false;
     };
-  }, [fetchProviderStatusData]);
+  }, [fetchProviderStatusData, fetchSmtpStatusData]);
 
   const emailSnapshot = React.useMemo(
     () =>
@@ -767,8 +823,12 @@ export function EmailStudioWorkspace({
       });
       setPendingAction(null);
 
-      const refreshed = await repo.listDrafts();
+      const [refreshed, refreshedEvents] = await Promise.all([
+        repo.listDrafts(),
+        getOutreachEventRepository().listAllEvents(),
+      ]);
       setSavedDrafts(refreshed.drafts);
+      setOutreachEvents(refreshedEvents.events);
 
       setFeedback({
         type: "success",
@@ -790,8 +850,12 @@ export function EmailStudioWorkspace({
   const handleDeleteDraft = async (draftId: string) => {
     const repo = getOutreachDraftRepository();
     const res = await repo.deleteDraft(draftId);
-    const refreshed = await repo.listDrafts();
+    const [refreshed, refreshedEvents] = await Promise.all([
+      repo.listDrafts(),
+      getOutreachEventRepository().listAllEvents(),
+    ]);
     setSavedDrafts(refreshed.drafts);
+    setOutreachEvents(refreshedEvents.events);
     if (activeDraftId === draftId && selectedFounder) {
       resetComposerForFounder(selectedFounder.id);
     }
@@ -800,6 +864,40 @@ export function EmailStudioWorkspace({
       message: res.notice ?? "Draft deleted.",
     });
   };
+
+  const activeSavedDraft = React.useMemo(
+    () =>
+      activeDraftId
+        ? savedDrafts.find((d) => d.id === activeDraftId) ?? null
+        : null,
+    [savedDrafts, activeDraftId]
+  );
+
+  const activeDraftEvents = React.useMemo(
+    () =>
+      activeDraftId
+        ? outreachEvents.filter((ev) => ev.draftId === activeDraftId)
+        : [],
+    [outreachEvents, activeDraftId]
+  );
+
+  const handleDispatchCompleted = React.useCallback(
+    async (recordedEvents: OutreachEvent[], accepted: boolean) => {
+      const eventRepo = getOutreachEventRepository();
+      const updated = await eventRepo.saveEventsBatch(recordedEvents);
+      setOutreachEvents(updated.events);
+
+      if (accepted && activeDraftId) {
+        const draftRepo = getOutreachDraftRepository();
+        await draftRepo.markDraftStatus(activeDraftId, "test_sent");
+        const refreshedDrafts = await draftRepo.listDrafts();
+        setSavedDrafts(refreshedDrafts.drafts);
+        setStatus("test_sent");
+        setSavedBaseline((prev) => ({ ...prev, status: "test_sent" }));
+      }
+    },
+    [activeDraftId]
+  );
 
   const wordCount = React.useMemo(() => countWords(body), [body]);
   const visibleSavedDrafts = React.useMemo(() => {
@@ -831,7 +929,9 @@ export function EmailStudioWorkspace({
                 ? "Supabase Connected"
                 : "Local Draft Mode"}
             </Badge>
-            <Badge variant="outline">Phase 6 · Drafts Only (No Sending)</Badge>
+            <Badge variant="outline">
+              Controlled Test Send · Candidate Only
+            </Badge>
           </div>
           <p className="text-sm text-muted-foreground">
             Generate or manually compose grounded networking emails backed by
@@ -1311,6 +1411,9 @@ export function EmailStudioWorkspace({
                       >
                         <option value="draft">Draft</option>
                         <option value="ready">Ready for review</option>
+                        {status === "test_sent" && (
+                          <option value="test_sent">Test sent</option>
+                        )}
                         <option value="archived">Archived</option>
                       </select>
                     </div>
@@ -1432,9 +1535,9 @@ export function EmailStudioWorkspace({
                       placeholder={`Write a concise, grounded outreach email to ${selectedFounder.fullName}, or click "Generate Email" when your local LLM is active...`}
                     />
                     <p className="text-[11px] text-muted-foreground">
-                      Sending, SMTP dispatch, and automated follow-ups are
-                      disabled in Phase 6. Drafts are strictly saved for human
-                      review.
+                      Founder emails, bulk campaigns, and automated follow-ups
+                      are disabled. Use Controlled Test Sending below to send a
+                      test copy solely to your configured candidate email.
                     </p>
                   </div>
 
@@ -1673,6 +1776,20 @@ export function EmailStudioWorkspace({
                 )}
               </CardContent>
             </Card>
+
+            {/* Controlled Test Dispatch & Draft Activity Timeline */}
+            <TestSendAndActivityPanel
+              key={activeSavedDraft?.id ?? "no-saved-draft"}
+              activeDraft={activeSavedDraft}
+              hasUnsavedChanges={hasUnsavedChanges}
+              founder={selectedFounder}
+              startup={selectedStartup}
+              events={activeDraftEvents}
+              smtpStatus={smtpStatus}
+              smtpStatusLoading={smtpStatusLoading}
+              onRefreshSmtpStatus={() => void loadSmtpStatus()}
+              onDispatchCompleted={handleDispatchCompleted}
+            />
           </div>
         )}
       </div>

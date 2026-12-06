@@ -63,6 +63,7 @@ export interface OutreachService {
 
 export * from "./context-builder";
 export * from "./email-generation.service";
+export * from "./outreach-events.repository";
 export * from "./outreach-repository";
 export * from "./outreach-schemas";
 export * from "./prompt-builder";

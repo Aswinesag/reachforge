@@ -76,13 +76,23 @@ export type OutreachDraftStatus = "draft" | "ready" | "test_sent" | "archived";
 
 export type OutreachEventType =
   | "draft_created"
+  | "draft_updated"
   | "draft_edited"
   | "copied_to_clipboard"
+  | "test_send_requested"
+  | "test_send_accepted"
+  | "test_send_failed"
   | "test_email_sent"
   | "marked_sent_externally"
   | "reply_logged"
   | "follow_up_scheduled"
   | "archived";
+
+export type OutreachEventStatus =
+  | "recorded"
+  | "pending"
+  | "accepted"
+  | "failed";
 
 export interface Database {
   public: {
@@ -609,8 +619,14 @@ export interface Database {
           candidate_id: string;
           founder_id: string;
           event_type: OutreachEventType;
+          status: OutreachEventStatus;
           recipient_email: string | null;
           is_test_send: boolean;
+          provider: string | null;
+          smtp_message_id: string | null;
+          error_code: string | null;
+          error_message: string | null;
+          metadata: Json;
           notes: string | null;
           occurred_at: string;
           created_at: string;
@@ -621,8 +637,14 @@ export interface Database {
           candidate_id: string;
           founder_id: string;
           event_type: OutreachEventType;
+          status?: OutreachEventStatus;
           recipient_email?: string | null;
           is_test_send?: boolean;
+          provider?: string | null;
+          smtp_message_id?: string | null;
+          error_code?: string | null;
+          error_message?: string | null;
+          metadata?: Json;
           notes?: string | null;
           occurred_at?: string;
           created_at?: string;
@@ -633,8 +655,14 @@ export interface Database {
           candidate_id?: string;
           founder_id?: string;
           event_type?: OutreachEventType;
+          status?: OutreachEventStatus;
           recipient_email?: string | null;
           is_test_send?: boolean;
+          provider?: string | null;
+          smtp_message_id?: string | null;
+          error_code?: string | null;
+          error_message?: string | null;
+          metadata?: Json;
           notes?: string | null;
           occurred_at?: string;
           created_at?: string;

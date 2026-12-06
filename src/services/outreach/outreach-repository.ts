@@ -7,6 +7,10 @@ import {
   type OutreachDraft,
 } from "../../types";
 import {
+  LocalDraftOutreachEventRepository,
+  SupabaseOutreachEventRepository,
+} from "./outreach-events.repository";
+import {
   saveOutreachDraftInputSchema,
   type SaveOutreachDraftInput,
 } from "./outreach-schemas";
@@ -29,6 +33,10 @@ export interface OutreachDraftRepository {
   readonly mode: OutreachPersistenceMode;
   listDrafts(): Promise<LoadedOutreachDrafts>;
   saveDraft(input: SaveOutreachDraftInput): Promise<SavedOutreachDraftResult>;
+  markDraftStatus(
+    draftId: string,
+    status: OutreachDraft["status"]
+  ): Promise<void>;
   deleteDraft(draftId: string): Promise<{ mode: OutreachPersistenceMode; notice?: string }>;
   clearDrafts(): Promise<void>;
 }
@@ -111,8 +119,22 @@ function writeLocalDraftArray(drafts: OutreachDraft[]): void {
   window.localStorage.setItem(LOCAL_DRAFTS_STORAGE_KEY, JSON.stringify(sorted));
 }
 
+export function didDraftChange(
+  previous: OutreachDraft,
+  next: OutreachDraft
+): boolean {
+  return (
+    previous.subject !== next.subject ||
+    previous.body !== next.body ||
+    previous.status !== next.status ||
+    previous.tone !== next.tone ||
+    previous.founderEmailId !== next.founderEmailId
+  );
+}
+
 export class LocalDraftOutreachRepository implements OutreachDraftRepository {
   readonly mode = "local_draft" as const;
+  private readonly eventRepo = new LocalDraftOutreachEventRepository();
 
   async listDrafts(): Promise<LoadedOutreachDrafts> {
     const { drafts, notice } = readLocalDraftArray();
@@ -133,12 +155,64 @@ export class LocalDraftOutreachRepository implements OutreachDraftRepository {
     ];
     writeLocalDraftArray(nextDrafts);
 
+    if (!existing) {
+      await this.eventRepo.recordEvent({
+        draftId: record.id,
+        candidateId: record.candidateId,
+        founderId: record.founderId,
+        eventType: "draft_created",
+        status: "recorded",
+        metadata: {
+          generationMode: record.generationMode,
+          tone: record.tone,
+          draftStatus: record.status,
+        },
+        notes: "Initial draft saved.",
+        occurredAt: record.createdAt,
+      });
+    } else if (didDraftChange(existing, record)) {
+      await this.eventRepo.recordEvent({
+        draftId: record.id,
+        candidateId: record.candidateId,
+        founderId: record.founderId,
+        eventType: "draft_updated",
+        status: "recorded",
+        metadata: {
+          generationMode: record.generationMode,
+          tone: record.tone,
+          draftStatus: record.status,
+        },
+        notes: "Draft content or status updated.",
+        occurredAt: record.updatedAt,
+      });
+    }
+
     return {
       draft: record,
       mode: this.mode,
       notice:
-        "Draft saved locally in browser storage (Local Draft Mode). No emails are sent in Phase 6.",
+        "Draft saved locally in browser storage (Local Draft Mode). Test sends only go to your configured test recipient.",
     };
+  }
+
+  async markDraftStatus(
+    draftId: string,
+    status: OutreachDraft["status"]
+  ): Promise<void> {
+    const { drafts } = readLocalDraftArray();
+    const existing = drafts.find((d) => d.id === draftId);
+    if (!existing) return;
+    const nowIso = new Date().toISOString();
+    const updated: OutreachDraft = {
+      ...existing,
+      status,
+      lastEditedAt: nowIso,
+      updatedAt: nowIso,
+    };
+    writeLocalDraftArray([
+      updated,
+      ...drafts.filter((d) => d.id !== draftId),
+    ]);
   }
 
   async deleteDraft(
@@ -168,6 +242,7 @@ const UUID_REGEX =
 export class SupabaseOutreachDraftRepository implements OutreachDraftRepository {
   readonly mode = "supabase" as const;
   private readonly localMirror = new LocalDraftOutreachRepository();
+  private readonly eventRepo = new SupabaseOutreachEventRepository();
 
   async listDrafts(): Promise<LoadedOutreachDrafts> {
     const localResult = await this.localMirror.listDrafts();
@@ -262,6 +337,7 @@ export class SupabaseOutreachDraftRepository implements OutreachDraftRepository 
       last_edited_at: record.lastEditedAt,
     };
 
+    const isNew = !input.id;
     const { error } = await client
       .from("outreach_drafts")
       .upsert(payload, { onConflict: "id" });
@@ -274,11 +350,41 @@ export class SupabaseOutreachDraftRepository implements OutreachDraftRepository 
       };
     }
 
+    const eventResult = await this.eventRepo.recordEvent({
+      draftId: record.id,
+      candidateId: record.candidateId,
+      founderId: record.founderId,
+      eventType: isNew ? "draft_created" : "draft_updated",
+      status: "recorded",
+      metadata: {
+        generationMode: record.generationMode,
+        tone: record.tone,
+        draftStatus: record.status,
+      },
+      notes: isNew ? "Initial draft saved." : "Draft content or status updated.",
+      occurredAt: record.updatedAt,
+    });
+
     return {
       draft: record,
       mode: "supabase",
-      notice: "Draft saved to Supabase PostgreSQL.",
+      notice: eventResult.notice
+        ? `Draft saved to Supabase PostgreSQL (${eventResult.notice})`
+        : "Draft saved to Supabase PostgreSQL.",
     };
+  }
+
+  async markDraftStatus(
+    draftId: string,
+    status: OutreachDraft["status"]
+  ): Promise<void> {
+    await this.localMirror.markDraftStatus(draftId, status);
+    const client = createBrowserSupabaseClient();
+    if (!client) return;
+    await client
+      .from("outreach_drafts")
+      .update({ status, last_edited_at: new Date().toISOString() })
+      .eq("id", draftId);
   }
 
   async deleteDraft(

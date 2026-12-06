@@ -10,7 +10,8 @@
     "validate:seed": "node scripts/validate-seed.mjs",
     "test:matching": "tsc -p tsconfig.test.json && node --test .tmp-test/services/matching/__tests__/matching.test.js",
     "test:emails": "tsc -p tsconfig.test.json && node --test .tmp-test/services/email/__tests__/email.test.js",
-    "test:generation": "tsc -p tsconfig.test.json && node --test .tmp-test/services/outreach/__tests__/outreach.test.js"
+    "test:generation": "tsc -p tsconfig.test.json && node --test .tmp-test/services/outreach/__tests__/outreach.test.js",
+    "test:send": "tsc -p tsconfig.test.json && node --test .tmp-test/services/outreach/__tests__/test-send.test.js"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -20,6 +21,7 @@
     "date-fns": "^4.4.0",
     "lucide-react": "^1.88.0",
     "next": "16.5.0",
+    "nodemailer": "^10.6.3",
     "pdfjs-dist": "^5.6.205",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -30,6 +32,7 @@
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",

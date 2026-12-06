@@ -15,12 +15,6 @@ const optionalEmailString = z.preprocess(
   z.string().trim().email().optional()
 );
 
-export const publicEnvSchema = z.object({
-  NEXT_PUBLIC_APP_URL: optionalUrlString.default("http://localhost:3000"),
-  NEXT_PUBLIC_SUPABASE_URL: optionalUrlString,
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: optionalNonEmptyString,
-});
-
 const optionalTimeoutMs = z.preprocess((value) => {
   if (typeof value === "number" && Number.isFinite(value)) return value;
   if (typeof value === "string" && value.trim() !== "") {
@@ -30,10 +24,37 @@ const optionalTimeoutMs = z.preprocess((value) => {
   return undefined;
 }, z.number().int().min(1000).max(120_000).default(30_000));
 
+const optionalSmtpPort = z.preprocess((value) => {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim() !== "") {
+    const parsed = Number(value.trim());
+    return Number.isFinite(parsed) ? parsed : undefined;
+  }
+  return undefined;
+}, z.number().int().min(1).max(65_535).optional());
+
+const optionalBooleanFlag = z.preprocess((value) => {
+  if (typeof value === "boolean") return value;
+  if (typeof value === "string") {
+    const normalized = value.trim().toLowerCase();
+    if (normalized === "true" || normalized === "1") return true;
+    if (normalized === "false" || normalized === "0" || normalized === "") {
+      return false;
+    }
+  }
+  return false;
+}, z.boolean());
+
 const optionalLlmProvider = z.preprocess(
   (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
   z.enum(["ollama", "openai_compatible"]).default("ollama")
 );
+
+export const publicEnvSchema = z.object({
+  NEXT_PUBLIC_APP_URL: optionalUrlString.default("http://localhost:3000"),
+  NEXT_PUBLIC_SUPABASE_URL: optionalUrlString,
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: optionalNonEmptyString,
+});
 
 export const serverEnvSchema = z.object({
   SUPABASE_SERVICE_ROLE_KEY: optionalNonEmptyString,
@@ -45,6 +66,21 @@ export const serverEnvSchema = z.object({
   LLM_COMPAT_MODEL: optionalNonEmptyString,
   LLM_COMPAT_API_KEY: optionalNonEmptyString,
   REACHFORGE_LLM_TIMEOUT_MS: optionalTimeoutMs,
+  SMTP_HOST: optionalNonEmptyString,
+  SMTP_PORT: optionalSmtpPort,
+  SMTP_SECURE: optionalBooleanFlag,
+  SMTP_USER: optionalNonEmptyString,
+  SMTP_PASSWORD: optionalNonEmptyString,
+  SMTP_FROM_EMAIL: optionalEmailString,
+  SMTP_FROM_NAME: optionalNonEmptyString.default("ReachForge Test Dispatch"),
+  SMTP_TIMEOUT_MS: z.preprocess((value) => {
+    if (typeof value === "number" && Number.isFinite(value)) return value;
+    if (typeof value === "string" && value.trim() !== "") {
+      const parsed = Number(value.trim());
+      return Number.isFinite(parsed) ? parsed : undefined;
+    }
+    return undefined;
+  }, z.number().int().min(1000).max(60_000).default(10_000)),
 });
 
 export type PublicEnv = z.infer<typeof publicEnvSchema>;
@@ -83,6 +119,14 @@ export function getServerEnv(): ServerEnv {
     LLM_COMPAT_MODEL: process.env.LLM_COMPAT_MODEL,
     LLM_COMPAT_API_KEY: process.env.LLM_COMPAT_API_KEY,
     REACHFORGE_LLM_TIMEOUT_MS: process.env.REACHFORGE_LLM_TIMEOUT_MS,
+    SMTP_HOST: process.env.SMTP_HOST,
+    SMTP_PORT: process.env.SMTP_PORT,
+    SMTP_SECURE: process.env.SMTP_SECURE,
+    SMTP_USER: process.env.SMTP_USER,
+    SMTP_PASSWORD: process.env.SMTP_PASSWORD,
+    SMTP_FROM_EMAIL: process.env.SMTP_FROM_EMAIL,
+    SMTP_FROM_NAME: process.env.SMTP_FROM_NAME,
+    SMTP_TIMEOUT_MS: process.env.SMTP_TIMEOUT_MS,
   });
 
   if (!parsed.success) {
@@ -96,6 +140,14 @@ export function getServerEnv(): ServerEnv {
       LLM_COMPAT_MODEL: undefined,
       LLM_COMPAT_API_KEY: undefined,
       REACHFORGE_LLM_TIMEOUT_MS: 30_000,
+      SMTP_HOST: undefined,
+      SMTP_PORT: undefined,
+      SMTP_SECURE: false,
+      SMTP_USER: undefined,
+      SMTP_PASSWORD: undefined,
+      SMTP_FROM_EMAIL: undefined,
+      SMTP_FROM_NAME: "ReachForge Test Dispatch",
+      SMTP_TIMEOUT_MS: 10_000,
     };
   }
 
