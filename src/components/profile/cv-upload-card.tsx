@@ -27,13 +27,10 @@ import type { CandidateCvMeta, ExtractedCvSignals } from "@/types";
 interface CvUploadCardProps {
   cvMeta: CandidateCvMeta;
   onUpdateCvMeta: (nextCv: CandidateCvMeta) => void;
-  onApplyExtractedSignals: (signals: {
-    email?: string;
-    linkedinUrl?: string;
-    githubUrl?: string;
-    websiteUrl?: string;
-    skills?: string[];
-  }) => void;
+  onApplyExtractedSignals: (
+    signals: ExtractedCvSignals,
+    selectedSkills?: string[]
+  ) => void;
 }
 
 export function CvUploadCard({
@@ -69,6 +66,46 @@ export function CvUploadCard({
         rawText: extracted.rawText,
         extractedAt: extracted.extractedAt,
       });
+      onApplyExtractedSignals(extracted, extracted.detectedSkills);
+
+      const summaryParts: string[] = [];
+      if (extracted.detectedFullName) summaryParts.push("Name");
+      if (extracted.detectedEmail) summaryParts.push("Email");
+      if (
+        extracted.detectedLinkedinUrl ||
+        extracted.detectedGithubUrl ||
+        extracted.detectedWebsiteUrl
+      ) {
+        summaryParts.push("Links");
+      }
+      if (extracted.detectedEducation) summaryParts.push("Education");
+      if (extracted.detectedSkills.length > 0) {
+        summaryParts.push(`${extracted.detectedSkills.length} skills`);
+      }
+      if (extracted.detectedWorkExperience.length > 0) {
+        summaryParts.push(
+          `${extracted.detectedWorkExperience.length} work experience`
+        );
+      }
+      if (extracted.detectedInternships.length > 0) {
+        summaryParts.push(
+          `${extracted.detectedInternships.length} internship(s)`
+        );
+      }
+      if (extracted.detectedProjects.length > 0) {
+        summaryParts.push(`${extracted.detectedProjects.length} project(s)`);
+      }
+      if (extracted.detectedAchievements.length > 0) {
+        summaryParts.push(
+          `${extracted.detectedAchievements.length} achievement(s)`
+        );
+      }
+
+      setAppliedNotice(
+        summaryParts.length > 0
+          ? `Automatically pulled and filled ${summaryParts.join(", ")} into your profile sections below. Review and click Save Profile.`
+          : "Resume text extracted, though structured sections could not be matched automatically. You can review the extracted text and fill fields below."
+      );
     } catch (err) {
       const message =
         err instanceof CvParsingError
@@ -94,15 +131,9 @@ export function CvUploadCard({
 
   const handleApplyDetected = () => {
     if (!signals) return;
-    onApplyExtractedSignals({
-      email: signals.detectedEmail ?? undefined,
-      linkedinUrl: signals.detectedLinkedinUrl ?? undefined,
-      githubUrl: signals.detectedGithubUrl ?? undefined,
-      websiteUrl: signals.detectedWebsiteUrl ?? undefined,
-      skills: selectedSkills,
-    });
+    onApplyExtractedSignals(signals, selectedSkills);
     setAppliedNotice(
-      "Applied selected extracted fields to your profile form below. Review and save your changes."
+      "Re-applied extracted fields to your profile form below. Review and save your changes."
     );
   };
 
@@ -227,11 +258,12 @@ export function CvUploadCard({
               <Button
                 type="button"
                 size="sm"
+                variant="outline"
                 onClick={handleApplyDetected}
                 className="gap-1.5"
               >
                 <Sparkles className="size-3.5" />
-                <span>Apply Detected Fields to Form</span>
+                <span>Re-apply Selected Fields</span>
               </Button>
             </div>
 
@@ -244,9 +276,15 @@ export function CvUploadCard({
             <div className="grid gap-3 text-xs sm:grid-cols-2">
               <div className="rounded-md border border-border bg-surface-subtle/50 p-3">
                 <p className="font-medium text-foreground">
-                  Detected Contact &amp; Links
+                  Detected Contact &amp; Education
                 </p>
                 <ul className="mt-1.5 space-y-1 text-muted-foreground">
+                  <li>
+                    Name:{" "}
+                    <span className="font-mono text-foreground">
+                      {signals.detectedFullName ?? "Not detected"}
+                    </span>
+                  </li>
                   <li>
                     Email:{" "}
                     <span className="font-mono text-foreground">
@@ -269,6 +307,30 @@ export function CvUploadCard({
                     Website:{" "}
                     <span className="font-mono text-foreground">
                       {signals.detectedWebsiteUrl ?? "Not detected"}
+                    </span>
+                  </li>
+                  <li>
+                    Education:{" "}
+                    <span className="font-mono text-foreground">
+                      {signals.detectedEducation
+                        ? [
+                            signals.detectedEducation.degree,
+                            signals.detectedEducation.fieldOfStudy,
+                            signals.detectedEducation.institution,
+                            signals.detectedEducation.graduationYear,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ") || "Detected"
+                        : "Not detected"}
+                    </span>
+                  </li>
+                  <li>
+                    Structured Sections:{" "}
+                    <span className="font-mono text-foreground">
+                      {signals.detectedWorkExperience.length} work ·{" "}
+                      {signals.detectedInternships.length} internships ·{" "}
+                      {signals.detectedProjects.length} projects ·{" "}
+                      {signals.detectedAchievements.length} achievements
                     </span>
                   </li>
                 </ul>

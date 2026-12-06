@@ -11,8 +11,10 @@
   "include": [
     "src/types/database.ts",
     "src/types/domain.ts",
+    "src/types/index.ts",
     "src/lib/env.ts",
     "src/lib/email/**/*.ts",
+    "src/lib/parsing/**/*.ts",
     "src/lib/supabase/config.ts",
     "src/lib/supabase/client.ts",
     "src/lib/supabase/session-helper.ts",

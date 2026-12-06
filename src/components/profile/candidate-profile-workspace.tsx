@@ -36,12 +36,14 @@ import {
   ROLE_SUGGESTIONS,
   STARTUP_STAGE_OPTIONS,
 } from "@/services/discovery/startup-discovery.service";
+import { mergeExtractedCvSignalsIntoProfile } from "@/lib/parsing";
 import {
   candidateOnboardingProfileSchema,
   createEmptyOnboardingProfile,
   type CandidateExperienceItem,
   type CandidateOnboardingProfile,
   type CandidateProjectItem,
+  type ExtractedCvSignals,
   type StartupStage,
 } from "@/types";
 
@@ -112,42 +114,17 @@ export function CandidateProfileWorkspace({
     [profile]
   );
 
-  const handleApplyCvSignals = (signals: {
-    email?: string;
-    linkedinUrl?: string;
-    githubUrl?: string;
-    websiteUrl?: string;
-    skills?: string[];
-  }) => {
+  const handleApplyCvSignals = (
+    signals: ExtractedCvSignals,
+    selectedSkills?: string[]
+  ) => {
     setProfile((prev) => {
-      const mergedSkills = [...prev.skills];
-      for (const skill of signals.skills ?? []) {
-        if (
-          !mergedSkills.some(
-            (existing) => existing.toLowerCase() === skill.toLowerCase()
-          )
-        ) {
-          mergedSkills.push(skill);
-        }
-      }
-
-      return {
-        ...prev,
-        email: prev.email.trim() === "" && signals.email ? signals.email : prev.email,
-        linkedinUrl:
-          prev.linkedinUrl.trim() === "" && signals.linkedinUrl
-            ? signals.linkedinUrl
-            : prev.linkedinUrl,
-        githubUrl:
-          prev.githubUrl.trim() === "" && signals.githubUrl
-            ? signals.githubUrl
-            : prev.githubUrl,
-        websiteUrl:
-          prev.websiteUrl.trim() === "" && signals.websiteUrl
-            ? signals.websiteUrl
-            : prev.websiteUrl,
-        skills: mergedSkills,
-      };
+      const merged = mergeExtractedCvSignalsIntoProfile(
+        prev,
+        signals,
+        selectedSkills
+      );
+      return merged.profile;
     });
   };
 

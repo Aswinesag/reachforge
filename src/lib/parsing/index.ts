@@ -1,4 +1,4 @@
-import type { CandidateParsedCv } from "@/types";
+import type { CandidateParsedCv } from "../../types";
 
 export interface CvParserAdapter {
   readonly engine: "pdfjs";
@@ -15,3 +15,7 @@ export {
   pdfFileValidationSchema,
   validatePdfFile,
 } from "./pdf-cv-parser";
+export {
+  mergeExtractedCvSignalsIntoProfile,
+  type CvAutofillMergeResult,
+} from "./profile-autofill";

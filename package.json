@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "validate:seed": "node scripts/validate-seed.mjs",
+    "test:parsing": "tsc -p tsconfig.test.json && node --test .tmp-test/lib/parsing/__tests__/pdf-cv-parser.test.js",
     "test:matching": "tsc -p tsconfig.test.json && node --test .tmp-test/services/matching/__tests__/matching.test.js",
     "test:emails": "tsc -p tsconfig.test.json && node --test .tmp-test/services/email/__tests__/email.test.js",
     "test:generation": "tsc -p tsconfig.test.json && node --test .tmp-test/services/outreach/__tests__/outreach.test.js",
