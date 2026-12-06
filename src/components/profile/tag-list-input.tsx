@@ -88,14 +88,14 @@ export function TagListInput({
           {values.map((value) => (
             <span
               key={value}
-              className="inline-flex items-center gap-1 rounded-md border border-border bg-surface-subtle px-2.5 py-1 text-xs font-medium text-foreground"
+              className="inline-flex items-center gap-1 rounded-lg border border-white/14 bg-white/[0.06] px-2.5 py-1 text-xs font-medium text-foreground"
             >
               <span>{value}</span>
               <button
                 type="button"
                 aria-label={`Remove ${value}`}
                 onClick={() => removeValue(value)}
-                className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-white/10 hover:text-foreground"
               >
                 <X className="size-3" />
               </button>
@@ -112,7 +112,7 @@ export function TagListInput({
               key={suggestion}
               type="button"
               onClick={() => addValue(suggestion)}
-              className="rounded-md border border-dashed border-border bg-card px-2 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground"
+              className="rounded-lg border border-dashed border-white/15 bg-white/[0.03] px-2 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-primary/45 hover:text-foreground"
             >
               + {suggestion}
             </button>

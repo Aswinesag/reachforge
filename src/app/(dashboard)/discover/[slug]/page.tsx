@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -20,6 +21,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { loadCuratedCatalog } from "@/lib/seed/load-seed";
 import {
   getCuratedStartupDetail,
@@ -33,7 +35,27 @@ export function generateStaticParams() {
   return startups.map((startup) => ({ slug: startup.slug }));
 }
 
-export default async function StartupDetailPage({
+export default function StartupDetailPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex flex-col gap-6">
+          <Skeleton className="h-5 w-40" />
+          <Skeleton className="h-44 w-full" />
+          <Skeleton className="h-64 w-full" />
+        </div>
+      }
+    >
+      <StartupDetailContent params={params} />
+    </Suspense>
+  );
+}
+
+async function StartupDetailContent({
   params,
 }: {
   params: Promise<{ slug: string }>;
@@ -73,7 +95,7 @@ export default async function StartupDetailPage({
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+                <h2 className="font-editorial text-2xl font-medium tracking-tight text-foreground sm:text-3xl">
                   {startup.name}
                 </h2>
                 {startup.stage !== "unknown" && (

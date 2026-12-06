@@ -108,7 +108,7 @@ export function DiscoveryWorkspace({
       <section className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-xl font-semibold tracking-tight text-foreground">
+            <h2 className="font-editorial text-2xl font-medium tracking-tight text-foreground">
               Discover Indian Startups
             </h2>
             <Badge variant="verified">
@@ -138,7 +138,7 @@ export function DiscoveryWorkspace({
       </section>
 
       {/* Filter Bar */}
-      <Card>
+      <Card className="glass-elevated">
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle className="flex items-center gap-2">
@@ -185,7 +185,7 @@ export function DiscoveryWorkspace({
               id="discover-industry"
               value={filters.industry}
               onChange={(e) => updateFilter({ industry: e.target.value })}
-              className="flex h-9 w-full rounded-md border border-input bg-card px-3 py-1.5 text-sm text-foreground shadow-[0_1px_2px_rgba(15,23,42,0.03)] focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20"
+              className="flex h-9 w-full rounded-xl border border-white/12 bg-[#111827]/90 px-3 py-1.5 text-sm text-foreground focus-visible:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
             >
               <option value="all">All industries</option>
               {INDUSTRY_OPTIONS.map((industry) => (
@@ -206,7 +206,7 @@ export function DiscoveryWorkspace({
                   stage: e.target.value as StartupDiscoveryFilters["stage"],
                 })
               }
-              className="flex h-9 w-full rounded-md border border-input bg-card px-3 py-1.5 text-sm text-foreground shadow-[0_1px_2px_rgba(15,23,42,0.03)] focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20"
+              className="flex h-9 w-full rounded-xl border border-white/12 bg-[#111827]/90 px-3 py-1.5 text-sm text-foreground focus-visible:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
             >
               <option value="all">All stages</option>
               {STARTUP_STAGE_OPTIONS.map((stage) => (
@@ -223,7 +223,7 @@ export function DiscoveryWorkspace({
               id="discover-location"
               value={filters.location}
               onChange={(e) => updateFilter({ location: e.target.value })}
-              className="flex h-9 w-full rounded-md border border-input bg-card px-3 py-1.5 text-sm text-foreground shadow-[0_1px_2px_rgba(15,23,42,0.03)] focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20"
+              className="flex h-9 w-full rounded-xl border border-white/12 bg-[#111827]/90 px-3 py-1.5 text-sm text-foreground focus-visible:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
             >
               <option value="all">All locations</option>
               {INDIAN_HUB_LOCATION_OPTIONS.map((location) => (
@@ -273,7 +273,7 @@ export function DiscoveryWorkspace({
               return (
                 <Card
                   key={startup.id}
-                  className="flex flex-col justify-between transition-colors hover:border-foreground/25"
+                  className="flex flex-col justify-between transition-all hover:border-white/22 hover:bg-white/[0.08]"
                 >
                   <CardHeader className="space-y-3">
                     <div className="flex items-start justify-between gap-2">
@@ -326,11 +326,11 @@ export function DiscoveryWorkspace({
                       </Badge>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 rounded-md border border-border bg-surface-subtle/60 px-3 py-2 text-xs">
+                    <div className="glass-subtle grid grid-cols-2 gap-2 px-3 py-2.5 text-xs">
                       <div className="flex items-center gap-1.5 text-muted-foreground">
-                        <Users className="size-3.5 shrink-0" />
+                        <Users className="size-3.5 shrink-0 text-[#f59e56]" />
                         <span>
-                          <strong className="font-medium text-foreground">
+                          <strong className="tabular-metrics font-medium text-foreground">
                             {founders.length}
                           </strong>{" "}
                           founder{founders.length === 1 ? "" : "s"}
@@ -338,13 +338,13 @@ export function DiscoveryWorkspace({
                       </div>
                       <div className="text-right text-muted-foreground">
                         Completeness:{" "}
-                        <strong className="font-mono font-medium text-foreground">
+                        <strong className="tabular-metrics font-mono font-medium text-foreground">
                           {completenessPercentage}%
                         </strong>
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
+                    <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-3">
                       {startup.websiteUrl ? (
                         <a
                           href={startup.websiteUrl}
@@ -383,7 +383,7 @@ export function DiscoveryWorkspace({
 
           {/* Pagination Controls */}
           {searchResult.totalPages > 1 && (
-            <div className="flex items-center justify-between rounded-lg border border-border bg-card px-4 py-3 text-xs">
+            <div className="glass-surface flex items-center justify-between px-4 py-3 text-xs">
               <span className="text-muted-foreground">
                 Page{" "}
                 <strong className="font-medium text-foreground">

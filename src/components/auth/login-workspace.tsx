@@ -182,37 +182,37 @@ export function LoginWorkspace({ supabaseConfigured }: LoginWorkspaceProps) {
             className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="size-3.5" />
-            <span>Back to Dashboard</span>
+            <span>Back to Workspace</span>
           </Link>
-          <Badge variant="verified">
+          <Badge variant="accent">
             <ShieldCheck className="size-3" />
             <span>ReachForge Auth</span>
           </Badge>
         </div>
 
-        <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
-          <div className="space-y-1">
-            <h1 className="text-lg font-semibold tracking-tight text-foreground">
+        <div className="glass-elevated p-6 sm:p-7">
+          <div className="space-y-1.5">
+            <h1 className="font-editorial text-2xl font-medium tracking-tight text-foreground">
               {user
                 ? "Signed in to ReachForge"
                 : authMode === "signin"
                 ? "Sign in to ReachForge"
                 : "Create your ReachForge account"}
             </h1>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs leading-relaxed text-muted-foreground">
               Owner-scoped Supabase Auth keeps your profile, drafts, and
               outreach activity private (`auth.uid() = user_id`).
             </p>
           </div>
 
           {!supabaseConfigured ? (
-            <div className="mt-4 rounded-md border border-border bg-surface-subtle p-3.5 text-xs text-muted-foreground">
+            <div className="glass-subtle mt-4 p-3.5 text-xs text-muted-foreground">
               Supabase environment variables are not configured. ReachForge is
               currently running in Local Draft Mode.
             </div>
           ) : user ? (
             <div className="mt-5 space-y-4">
-              <div className="rounded-md border border-status-verified-border bg-status-verified-bg p-3 text-xs text-status-verified-fg">
+              <div className="rounded-xl border border-status-verified-border bg-status-verified-bg p-3.5 text-xs text-status-verified-fg">
                 Currently signed in as{" "}
                 <span className="font-semibold">
                   {user.email ?? "authenticated user"}
@@ -240,16 +240,16 @@ export function LoginWorkspace({ supabaseConfigured }: LoginWorkspaceProps) {
             </div>
           ) : (
             <>
-              <div className="mt-4 flex gap-1.5 rounded-md border border-border bg-surface-subtle p-1">
+              <div className="mt-5 flex gap-1.5 rounded-xl border border-white/10 bg-[#111827]/70 p-1">
                 <button
                   type="button"
                   onClick={() => {
                     setAuthMode("signin");
                     setFeedback(null);
                   }}
-                  className={`flex-1 rounded px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                  className={`flex-1 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
                     authMode === "signin"
-                      ? "bg-card text-foreground shadow-xs"
+                      ? "bg-surface-elevated text-foreground shadow-xs"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -261,9 +261,9 @@ export function LoginWorkspace({ supabaseConfigured }: LoginWorkspaceProps) {
                     setAuthMode("signup");
                     setFeedback(null);
                   }}
-                  className={`flex-1 rounded px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                  className={`flex-1 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
                     authMode === "signup"
-                      ? "bg-card text-foreground shadow-xs"
+                      ? "bg-surface-elevated text-foreground shadow-xs"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -363,7 +363,7 @@ export function LoginWorkspace({ supabaseConfigured }: LoginWorkspaceProps) {
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3">
+        <div className="glass-surface flex items-center justify-between gap-3 px-4 py-3.5">
           <div className="space-y-0.5">
             <p className="text-xs font-medium text-foreground">
               Starting fresh?

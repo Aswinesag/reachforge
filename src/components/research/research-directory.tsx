@@ -52,7 +52,7 @@ export function ResearchDirectory({ founders }: ResearchDirectoryProps) {
       <section className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-xl font-semibold tracking-tight text-foreground">
+            <h2 className="font-editorial text-2xl font-medium tracking-tight text-foreground">
               Founder Research Directory
             </h2>
             <Badge variant="verified">{founders.length} Researched Founders</Badge>
@@ -110,7 +110,7 @@ export function ResearchDirectory({ founders }: ResearchDirectoryProps) {
               onChange={(e) =>
                 setStatus(e.target.value as ResearchStatus | "all")
               }
-              className="flex h-9 w-full rounded-md border border-input bg-card px-3 py-1.5 text-sm text-foreground shadow-[0_1px_2px_rgba(15,23,42,0.03)] focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20"
+              className="flex h-9 w-full rounded-xl border border-white/12 bg-[#111827]/90 px-3 py-1.5 text-sm text-foreground focus-visible:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
             >
               <option value="all">All statuses</option>
               <option value="corroborated">Corroborated (2+ sources)</option>

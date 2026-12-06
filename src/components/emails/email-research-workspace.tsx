@@ -594,7 +594,7 @@ export function EmailResearchWorkspace({
       <section className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-xl font-semibold tracking-tight text-foreground">
+            <h2 className="font-editorial text-2xl font-medium tracking-tight text-foreground">
               Founder Email Research &amp; Verification
             </h2>
             <Badge variant="neutral">Local Research Mode</Badge>
@@ -705,7 +705,7 @@ export function EmailResearchWorkspace({
                   e.target.value as EmailDiscoveryMethod | "all"
                 )
               }
-              className="flex h-9 w-full rounded-md border border-input bg-card px-3 py-1.5 text-sm text-foreground"
+              className="flex h-9 w-full rounded-xl border border-white/12 bg-[#111827]/90 px-3 py-1.5 text-sm text-foreground focus-visible:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
             >
               <option value="all">All methods</option>
               <option value="public_listed">Publicly listed</option>
@@ -726,7 +726,7 @@ export function EmailResearchWorkspace({
                   e.target.value as EmailVerificationStatus | "all"
                 )
               }
-              className="flex h-9 w-full rounded-md border border-input bg-card px-3 py-1.5 text-sm text-foreground"
+              className="flex h-9 w-full rounded-xl border border-white/12 bg-[#111827]/90 px-3 py-1.5 text-sm text-foreground focus-visible:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
             >
               <option value="all">All statuses</option>
               <option value="public_source_confirmed">
@@ -749,7 +749,7 @@ export function EmailResearchWorkspace({
                   e.target.value as FounderEmailResearchStatus | "all"
                 )
               }
-              className="flex h-9 w-full rounded-md border border-input bg-card px-3 py-1.5 text-sm text-foreground"
+              className="flex h-9 w-full rounded-xl border border-white/12 bg-[#111827]/90 px-3 py-1.5 text-sm text-foreground focus-visible:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
             >
               <option value="all">All workflow states</option>
               <option value="public_email_found">Public email found</option>
@@ -971,7 +971,7 @@ export function EmailResearchWorkspace({
                               e.target.value as EmailDiscoveryMethod
                             )
                           }
-                          className="flex h-9 w-full rounded-md border border-input bg-card px-3 py-1.5 text-sm text-foreground"
+                          className="flex h-9 w-full rounded-xl border border-white/12 bg-[#111827]/90 px-3 py-1.5 text-sm text-foreground focus-visible:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
                         >
                           <option value="public_listed">Publicly listed</option>
                           <option value="pattern_inferred">
@@ -1432,7 +1432,7 @@ export function EmailResearchWorkspace({
                             e.target.value as FounderEmailResearchStatus
                           )
                         }
-                        className="flex h-9 w-full rounded-md border border-input bg-card px-3 py-1.5 text-sm text-foreground"
+                        className="flex h-9 w-full rounded-xl border border-white/12 bg-[#111827]/90 px-3 py-1.5 text-sm text-foreground focus-visible:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
                       >
                         <option value="not_researched">Not researched</option>
                         <option value="research_in_progress">

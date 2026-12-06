@@ -284,17 +284,17 @@ export function CandidateProfileWorkspace({
         className="space-y-6 lg:col-span-8"
       >
         {/* Status & Persistence Banner */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4">
-          <div className="space-y-0.5">
-            <div className="flex items-center gap-2">
-              <h2 className="text-base font-semibold text-foreground">
+        <div className="glass-elevated flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-editorial text-xl font-medium text-foreground">
                 Candidate Onboarding Profile
               </h2>
               <Badge
                 variant={persistenceMode === "supabase" ? "verified" : "inferred"}
               >
                 {persistenceMode === "supabase"
-                  ? "Supabase Connected"
+                  ? "Cloud Sync Active"
                   : "Local Draft Mode"}
               </Badge>
             </div>

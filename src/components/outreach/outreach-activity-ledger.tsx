@@ -78,7 +78,7 @@ export function OutreachActivityLedger({
       <section className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-xl font-semibold tracking-tight text-foreground">
+            <h2 className="font-editorial text-2xl font-medium tracking-tight text-foreground">
               Outreach Tracker — Saved Drafts &amp; Activity Log
             </h2>
             <Badge variant="neutral">
@@ -105,7 +105,7 @@ export function OutreachActivityLedger({
         <Card>
           <CardContent className="p-4">
             <p className="text-xs text-muted-foreground">Saved Drafts</p>
-            <p className="mt-1 font-mono text-xl font-semibold text-foreground">
+            <p className="tabular-metrics mt-1 font-mono text-2xl font-semibold text-foreground">
               {loading ? "—" : drafts.length}
             </p>
           </CardContent>
@@ -115,7 +115,7 @@ export function OutreachActivityLedger({
             <p className="text-xs text-muted-foreground">
               Recorded Activity Events
             </p>
-            <p className="mt-1 font-mono text-xl font-semibold text-foreground">
+            <p className="tabular-metrics mt-1 font-mono text-2xl font-semibold text-foreground">
               {loading ? "—" : events.length}
             </p>
           </CardContent>
@@ -125,7 +125,7 @@ export function OutreachActivityLedger({
             <p className="text-xs text-muted-foreground">
               Self-Test Sends Accepted
             </p>
-            <p className="mt-1 font-mono text-xl font-semibold text-foreground">
+            <p className="tabular-metrics mt-1 font-mono text-2xl font-semibold text-foreground">
               {loading
                 ? "—"
                 : events.filter((e) => e.eventType === "test_send_accepted")

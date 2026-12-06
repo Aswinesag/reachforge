@@ -49,16 +49,16 @@ function EmailsPageShellInner({
       <div
         role="tablist"
         aria-label="Email Studio sections"
-        className="inline-flex w-fit rounded-lg border border-border bg-card p-1"
+        className="glass-subtle inline-flex w-fit flex-wrap gap-1 p-1"
       >
         <button
           type="button"
           role="tab"
           aria-selected={activeTab === "studio"}
           onClick={() => setActiveTab("studio")}
-          className={`inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors ${
+          className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-all ${
             activeTab === "studio"
-              ? "bg-primary text-primary-foreground shadow-xs"
+              ? "btn-primary-accent text-white"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
@@ -70,9 +70,9 @@ function EmailsPageShellInner({
           role="tab"
           aria-selected={activeTab === "research"}
           onClick={() => setActiveTab("research")}
-          className={`inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors ${
+          className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-all ${
             activeTab === "research"
-              ? "bg-primary text-primary-foreground shadow-xs"
+              ? "btn-primary-accent text-white"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >

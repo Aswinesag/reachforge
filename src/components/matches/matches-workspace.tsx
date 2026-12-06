@@ -276,7 +276,7 @@ export function MatchesWorkspace({
       <section className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-xl font-semibold tracking-tight text-foreground">
+            <h2 className="font-editorial text-2xl font-medium tracking-tight text-foreground">
               Your Founder Matches
             </h2>
             <Badge variant="verified">
@@ -325,7 +325,7 @@ export function MatchesWorkspace({
                   e.target.value as "all" | "reliable_only"
                 )
               }
-              className="flex h-9 w-full rounded-md border border-input bg-card px-3 py-1.5 text-sm text-foreground shadow-[0_1px_2px_rgba(15,23,42,0.03)] focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20"
+              className="flex h-9 w-full rounded-xl border border-white/12 bg-[#111827]/90 px-3 py-1.5 text-sm text-foreground focus-visible:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
             >
               <option value="all">All matches (including provisional)</option>
               <option value="reliable_only">
@@ -358,10 +358,10 @@ export function MatchesWorkspace({
               return (
                 <Card
                   key={founder.id}
-                  className={`cursor-pointer transition-colors ${
+                  className={`cursor-pointer transition-all ${
                     isSelected
-                      ? "border-primary ring-1 ring-primary/20"
-                      : "hover:border-foreground/30"
+                      ? "glass-elevated border-primary/60 ring-1 ring-primary/30"
+                      : "hover:border-white/22 hover:bg-surface-elevated/45"
                   }`}
                   onClick={() => setSelectedFounderId(founder.id)}
                 >
@@ -385,10 +385,14 @@ export function MatchesWorkspace({
                       </div>
 
                       <div className="text-right">
-                        <p className="font-mono text-base font-semibold text-foreground">
+                        <p
+                          className={`tabular-metrics font-mono text-base font-semibold ${
+                            isSelected ? "text-[#f59e56]" : "text-foreground"
+                          }`}
+                        >
                           {match.overallScore}%
                         </p>
-                        <p className="text-[11px] text-muted-foreground">
+                        <p className="tabular-metrics text-[11px] text-muted-foreground">
                           {match.evidenceCoveragePercentage}% coverage
                         </p>
                       </div>
@@ -445,12 +449,12 @@ export function MatchesWorkspace({
           {/* Match Detail Breakdown */}
           {selectedView && (
             <div className="lg:col-span-7">
-              <Card className="lg:sticky lg:top-20">
-                <CardHeader className="space-y-4 border-b border-border">
+              <Card className="glass-elevated lg:sticky lg:top-20">
+                <CardHeader className="space-y-4 border-b border-white/10">
                   <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <CardTitle className="text-lg">
+                        <CardTitle className="font-editorial text-xl font-medium">
                           {selectedView.founder.fullName}
                         </CardTitle>
                         <Badge

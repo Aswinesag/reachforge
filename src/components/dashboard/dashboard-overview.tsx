@@ -156,17 +156,17 @@ export function DashboardOverview({
   return (
     <div className="flex flex-col gap-6">
       {/* Welcome Header */}
-      <section className="flex flex-col justify-between gap-4 rounded-lg border border-border bg-card p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:flex-row sm:items-center">
-        <div className="space-y-1.5">
+      <section className="glass-elevated flex flex-col justify-between gap-5 p-6 sm:flex-row sm:items-center sm:p-7">
+        <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="neutral">Indian Startup Career Networking</Badge>
+            <Badge variant="accent">Indian Startup Career Networking</Badge>
             <Badge variant={persistenceMode === "supabase" ? "verified" : "inferred"}>
               {persistenceMode === "supabase"
-                ? "Supabase Persistence"
+                ? "Cloud Sync Active"
                 : "Local Draft Mode"}
             </Badge>
           </div>
-          <h2 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+          <h2 className="font-editorial text-2xl font-medium tracking-tight text-foreground sm:text-3xl">
             {profile?.fullName
               ? `Welcome back, ${profile.fullName}`
               : "Welcome to ReachForge"}
@@ -181,25 +181,53 @@ export function DashboardOverview({
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href="/profile"
-            className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className={buttonVariants({ variant: "default", size: "default" })}
           >
             <UserCircle className="size-4" />
             <span>{profile ? "Edit My Profile" : "Complete My Profile"}</span>
           </Link>
           <Link
             href="/discover"
-            className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+            className={buttonVariants({ variant: "outline", size: "default" })}
           >
             <Compass className="size-4" />
             <span>Discover Startups</span>
           </Link>
           <Link
             href="/matches"
-            className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+            className={buttonVariants({ variant: "outline", size: "default" })}
           >
             <Sparkles className="size-4" />
-            <span>Your Matches</span>
+            <span>My Matches</span>
           </Link>
+        </div>
+      </section>
+
+      {/* Live Workspace Metrics */}
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="glass-surface p-4">
+          <p className="text-xs text-muted-foreground">Curated Startups</p>
+          <p className="tabular-metrics mt-1 font-mono text-2xl font-semibold text-foreground">
+            {catalogSummary.startupCount}
+          </p>
+        </div>
+        <div className="glass-surface p-4">
+          <p className="text-xs text-muted-foreground">Researched Founders</p>
+          <p className="tabular-metrics mt-1 font-mono text-2xl font-semibold text-foreground">
+            {catalogSummary.founderCount}
+          </p>
+        </div>
+        <div className="glass-surface p-4">
+          <p className="text-xs text-muted-foreground">Saved Drafts</p>
+          <p className="tabular-metrics mt-1 font-mono text-2xl font-semibold text-foreground">
+            {loading ? "—" : outreachCounts.drafts}
+          </p>
+        </div>
+        <div className="glass-surface p-4">
+          <p className="text-xs text-muted-foreground">Activity Events</p>
+          <p className="tabular-metrics mt-1 font-mono text-2xl font-semibold text-foreground">
+            {loading ? "—" : outreachCounts.events}
+          </p>
         </div>
       </section>
 
@@ -305,7 +333,7 @@ export function DashboardOverview({
               <Link
                 key={item.id}
                 href={item.href}
-                className="flex items-start justify-between gap-3 rounded-md border border-border bg-surface-subtle/60 p-3.5 transition-colors hover:bg-muted/70"
+                className="glass-subtle flex items-start justify-between gap-3 p-3.5 transition-colors hover:border-white/20 hover:bg-white/[0.07]"
               >
                 <div className="flex items-start gap-3">
                   {item.done ? (

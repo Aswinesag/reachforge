@@ -943,7 +943,7 @@ export function EmailStudioWorkspace({
       <section className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-xl font-semibold tracking-tight text-foreground">
+            <h2 className="font-editorial text-2xl font-medium tracking-tight text-foreground">
               Email Studio — Grounded Cold Email Composer
             </h2>
             <Badge variant="neutral">
@@ -1052,7 +1052,7 @@ export function EmailStudioWorkspace({
               onChange={(e) =>
                 setSelectedProvider(e.target.value as LlmProviderId)
               }
-              className="h-9 rounded-md border border-input bg-card px-2.5 text-xs text-foreground"
+              className="h-9 rounded-xl border border-white/12 bg-[#111827]/90 px-2.5 text-xs text-foreground focus-visible:border-primary/60 focus-visible:outline-none"
             >
               <option value="ollama">Ollama (Local Open-Weight)</option>
               <option value="openai_compatible">
@@ -1383,7 +1383,7 @@ export function EmailStudioWorkspace({
                         onChange={(e) =>
                           setSelectedFounderEmailId(e.target.value)
                         }
-                        className="flex h-9 w-full rounded-md border border-input bg-card px-2.5 text-xs text-foreground"
+                        className="flex h-9 w-full rounded-xl border border-white/12 bg-[#111827]/90 px-2.5 text-xs text-foreground focus-visible:border-primary/60 focus-visible:outline-none"
                       >
                         <option value="">
                           None selected ({selectedFounderEmails.length} available)
@@ -1411,7 +1411,7 @@ export function EmailStudioWorkspace({
                         id="draft-tone-select"
                         value={tone}
                         onChange={(e) => setTone(e.target.value as EmailTone)}
-                        className="flex h-9 w-full rounded-md border border-input bg-card px-2.5 text-xs text-foreground"
+                        className="flex h-9 w-full rounded-xl border border-white/12 bg-[#111827]/90 px-2.5 text-xs text-foreground focus-visible:border-primary/60 focus-visible:outline-none"
                       >
                         <option value="professional">Professional</option>
                         <option value="concise">Concise</option>
@@ -1429,7 +1429,7 @@ export function EmailStudioWorkspace({
                         onChange={(e) =>
                           setStatus(e.target.value as OutreachDraftStatus)
                         }
-                        className="flex h-9 w-full rounded-md border border-input bg-card px-2.5 text-xs text-foreground"
+                        className="flex h-9 w-full rounded-xl border border-white/12 bg-[#111827]/90 px-2.5 text-xs text-foreground focus-visible:border-primary/60 focus-visible:outline-none"
                       >
                         <option value="draft">Draft</option>
                         <option value="ready">Ready for review</option>
@@ -1442,7 +1442,7 @@ export function EmailStudioWorkspace({
                   </div>
 
                   {/* Action Toolbar */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-surface-subtle/40 p-2.5">
+                  <div className="glass-subtle flex flex-wrap items-center justify-between gap-2 p-2.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <Button
                         type="button"

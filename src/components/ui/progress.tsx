@@ -17,12 +17,12 @@ export function Progress({ value, label, className }: ProgressProps) {
       aria-valuemax={100}
       aria-label={label ?? "Progress"}
       className={cn(
-        "h-2 w-full overflow-hidden rounded-full bg-surface-subtle border border-border/70",
+        "h-2 w-full overflow-hidden rounded-full border border-white/10 bg-[#111827]/80",
         className
       )}
     >
       <div
-        className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out"
+        className="h-full rounded-full bg-gradient-to-r from-[#d97736] to-[#f59e0b] transition-[width] duration-300 ease-out"
         style={{ width: `${clamped}%` }}
       />
     </div>

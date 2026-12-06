@@ -20,11 +20,13 @@ export function ProfileCompletionPanel({
   completion,
 }: ProfileCompletionPanelProps) {
   return (
-    <Card className="lg:sticky lg:top-20">
+    <Card className="glass-elevated lg:sticky lg:top-20">
       <CardHeader>
         <div className="flex items-center justify-between gap-2">
-          <CardTitle>Profile Completion</CardTitle>
-          <span className="font-mono text-sm font-semibold text-foreground">
+          <CardTitle className="font-editorial text-lg font-medium">
+            Profile Completion
+          </CardTitle>
+          <span className="tabular-metrics font-mono text-sm font-semibold text-[#f59e56]">
             {completion.percentage}%
           </span>
         </div>
