@@ -140,7 +140,7 @@ export class OllamaLlmAdapter implements LlmProviderAdapter {
       config.baseUrl ?? "http://127.0.0.1:11434"
     );
     this.modelId = config.modelId?.trim() || "qwen2.5:7b-instruct";
-    this.timeoutMs = config.timeoutMs ?? 90_000;
+    this.timeoutMs = config.timeoutMs ?? 180_000;
     this.fetchFn = config.fetchFn ?? fetch;
   }
 
@@ -262,8 +262,8 @@ export class OllamaLlmAdapter implements LlmProviderAdapter {
             format: "json",
             options: {
               temperature: 0.35,
-              num_ctx: 4096,
-              num_predict: 750,
+              num_ctx: 3072,
+              num_predict: 550,
             },
             messages: [
               { role: "system", content: prompt.systemPrompt },

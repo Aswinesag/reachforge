@@ -305,7 +305,7 @@ describe("ReachForge Phase 6 Cold Email Generation & Persistence", () => {
     assert.deepEqual(context.founder.priorCompanies, []);
 
     const prompt = buildEmailGenerationPrompt(context, "concise");
-    assert.ok(prompt.userPrompt.includes('"personalizationScope": "startup_fallback"'));
+    assert.match(prompt.userPrompt, /"personalizationScope":\s*"startup_fallback"/);
   });
 
   test("handles missing startup tech stack honestly without inventing frameworks", async () => {
@@ -477,7 +477,7 @@ describe("ReachForge Phase 6 Cold Email Generation & Persistence", () => {
     );
 
     const repairedResult = validateAndNormalizeModelOutput(
-      `{\n  "subject": "Backend engineering internship inquiry",\n  "body": "${createValidBodyOfWords(55)}\n\n${createValidBodyOfWords(55)}",\n  "usedEvidenceIds": [],\n}`,
+      `{\n  "subject": "Backend engineering internship inquiry",\n  "body": "${createValidBodyOfWords(55)}\n\n${createValidBodyOfWords(55)}",\n  "personalizationSignals": [\n    { "signalType": "startup_domain", "label": "Niramai Thermalytix imaging focus", "evidenceId": "${TEST_STARTUP_EV_ID}", "sourceEntity": "company" },\n    { "signalType": "founder_background", "label": "Geetha Manjunath background", "evidenceId": "${TEST_FOUNDER_EV_ID}", "sourceEntity": "evidence" }\n  ],\n  "usedEvidenceIds": [],\n}`,
       {
         context,
         tone: "professional",
@@ -486,6 +486,8 @@ describe("ReachForge Phase 6 Cold Email Generation & Persistence", () => {
       }
     );
     assert.equal(repairedResult.subject, "Backend engineering internship inquiry");
+    assert.equal(repairedResult.personalizationSignals[0]?.sourceEntity, "startup");
+    assert.equal(repairedResult.personalizationSignals[1]?.sourceEntity, "founder");
     assert.ok(repairedResult.wordCount >= 100);
   });
 

@@ -52,6 +52,7 @@ export async function POST(request: Request) {
   const supabase = userScopedSupabase ?? createAdminSupabaseClient();
 
   let resolvedOwnerUserId: string | null = null;
+  let draftExistsInSupabase = false;
   if (userScopedSupabase) {
     try {
       const { data: authData } = await userScopedSupabase.auth.getUser();
@@ -85,7 +86,11 @@ export async function POST(request: Request) {
               .select("id, user_id, candidate_id, founder_id, subject, body, status")
               .eq("id", draftId)
               .maybeSingle();
-            if (error || !data) return null;
+            if (error || !data) {
+              draftExistsInSupabase = false;
+              return null;
+            }
+            draftExistsInSupabase = true;
             if (data.user_id && !resolvedOwnerUserId) {
               resolvedOwnerUserId = data.user_id;
             }
@@ -98,6 +103,7 @@ export async function POST(request: Request) {
               status: data.status,
             };
           } catch {
+            draftExistsInSupabase = false;
             return null;
           }
         }
@@ -106,6 +112,13 @@ export async function POST(request: Request) {
       ? async (event) => {
           if (!UUID_REGEX.test(event.candidateId)) {
             return { persisted: false };
+          }
+          if (!draftExistsInSupabase) {
+            return {
+              persisted: false,
+              warning:
+                "Draft is not saved to Cloud Sync yet; activity event recorded locally.",
+            };
           }
           const ownerUserId = event.userId ?? resolvedOwnerUserId ?? null;
           try {

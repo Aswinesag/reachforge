@@ -207,7 +207,9 @@ export function validateAndNormalizeModelOutput(
       label: sig.label,
       evidenceUrl: ref ? ref.sourceUrl : null,
       evidenceId: ref ? ref.evidenceId : null,
-      sourceEntity: sig.sourceEntity,
+      sourceEntity:
+        sig.sourceEntity ??
+        (ref?.entityType === "founder" ? "founder" : "startup"),
     });
   }
 

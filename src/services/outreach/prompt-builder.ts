@@ -69,11 +69,11 @@ export function buildEmailGenerationPrompt(
   ].join("\n");
 
   const payloadSections = [
-    `<candidate_data>\n${JSON.stringify(context.candidate, null, 2)}\n</candidate_data>`,
-    `<startup_data>\n${JSON.stringify(context.startup, null, 2)}\n</startup_data>`,
-    `<founder_data>\n${JSON.stringify(context.founder, null, 2)}\n</founder_data>`,
-    `<matching_data>\n${JSON.stringify(context.matching, null, 2)}\n</matching_data>`,
-    `<evidence_records>\n${JSON.stringify(context.availableEvidence, null, 2)}\n</evidence_records>`,
+    `<candidate_data>\n${JSON.stringify(context.candidate)}\n</candidate_data>`,
+    `<startup_data>\n${JSON.stringify(context.startup)}\n</startup_data>`,
+    `<founder_data>\n${JSON.stringify(context.founder)}\n</founder_data>`,
+    `<matching_data>\n${JSON.stringify(context.matching)}\n</matching_data>`,
+    `<evidence_records>\n${JSON.stringify(context.availableEvidence)}\n</evidence_records>`,
   ];
 
   const userPrompt = [

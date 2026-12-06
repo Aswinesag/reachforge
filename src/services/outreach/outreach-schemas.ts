@@ -23,18 +23,54 @@ export const generatedEmailResultSchema = z.object({
   warnings: z.array(z.string()).default([]),
 });
 
+const normalizedSourceEntitySchema = z.preprocess((value) => {
+  if (typeof value !== "string") return undefined;
+  const lower = value.trim().toLowerCase();
+  if (
+    lower === "candidate" ||
+    lower === "user" ||
+    lower === "applicant" ||
+    lower === "student"
+  ) {
+    return "candidate";
+  }
+  if (
+    lower === "startup" ||
+    lower === "company" ||
+    lower === "organization" ||
+    lower === "product"
+  ) {
+    return "startup";
+  }
+  if (
+    lower === "founder" ||
+    lower === "ceo" ||
+    lower === "cto" ||
+    lower === "person"
+  ) {
+    return "founder";
+  }
+  if (lower === "match" || lower === "matching" || lower === "overlap") {
+    return "match";
+  }
+  return undefined;
+}, z.enum(["candidate", "startup", "founder", "match"]).optional());
+
 export const rawLlmEmailOutputSchema = z.object({
   subject: z.string().trim().min(5).max(160),
   body: z.string().trim().min(40).max(2500),
   personalizationSignals: z
     .array(
       z.object({
-        signalType: z.string().trim().min(1).max(60),
+        signalType: z
+          .string()
+          .trim()
+          .min(1)
+          .max(60)
+          .catch("startup_domain"),
         label: z.string().trim().min(1).max(260),
         evidenceId: z.string().trim().nullable().optional(),
-        sourceEntity: z
-          .enum(["candidate", "startup", "founder", "match"])
-          .optional(),
+        sourceEntity: normalizedSourceEntitySchema,
       })
     )
     .max(10)
