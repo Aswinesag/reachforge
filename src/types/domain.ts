@@ -10,6 +10,13 @@ export const startupStageSchema = z.enum([
   "unknown",
 ]);
 
+export const researchStatusSchema = z.enum([
+  "corroborated",
+  "primary_sourced",
+  "partial",
+  "unverified",
+]);
+
 export const emailDiscoveryMethodSchema = z.enum([
   "public_listed",
   "pattern_inferred",
@@ -120,6 +127,7 @@ export const startupSchema = z.object({
   hiringFocus: z.array(z.string()),
   primarySourceUrl: z.string().url().nullable(),
   lastVerifiedAt: z.string().datetime().nullable(),
+  researchStatus: researchStatusSchema.default("partial"),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
 });
@@ -139,6 +147,7 @@ export const founderSchema = z.object({
   educationSummary: z.string().nullable(),
   priorCompanies: z.array(z.string()),
   lastResearchedAt: z.string().datetime().nullable(),
+  researchStatus: researchStatusSchema.default("partial"),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
 });
@@ -254,6 +263,30 @@ export interface FounderWithDetails {
   startup: Startup;
   emails: FounderEmail[];
   evidence: SourceEvidence[];
+}
+
+export interface StartupDiscoveryItem {
+  startup: Startup;
+  founders: Founder[];
+  evidence: SourceEvidence[];
+  sourceCount: number;
+  completenessPercentage: number;
+}
+
+export interface StartupDetail {
+  startup: Startup;
+  founders: Founder[];
+  evidence: SourceEvidence[];
+  founderEvidenceById: Record<string, SourceEvidence[]>;
+  completenessPercentage: number;
+}
+
+export interface FounderDetail {
+  founder: Founder;
+  startup: Startup;
+  evidence: SourceEvidence[];
+  startupEvidence: SourceEvidence[];
+  coFounders: Founder[];
 }
 
 // ---------------------------------------------------------------------------

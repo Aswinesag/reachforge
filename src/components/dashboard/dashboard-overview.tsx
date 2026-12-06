@@ -28,14 +28,17 @@ import {
   getCandidateProfileRepository,
   type PersistenceMode,
 } from "@/services/candidate/candidate.service";
+import type { CatalogSummaryStats } from "@/services/discovery/startup-discovery.service";
 import type { CandidateOnboardingProfile } from "@/types";
 
 interface DashboardOverviewProps {
   supabaseConfigured: boolean;
+  catalogSummary: CatalogSummaryStats;
 }
 
 export function DashboardOverview({
   supabaseConfigured,
+  catalogSummary,
 }: DashboardOverviewProps) {
   const [loading, setLoading] = React.useState(true);
   const [profile, setProfile] =
@@ -329,12 +332,15 @@ export function DashboardOverview({
                 <span className="flex size-8 items-center justify-center rounded-md border border-border bg-surface-subtle text-foreground">
                   <Building2 className="size-4" />
                 </span>
-                <Badge variant="neutral">0 startups</Badge>
+                <Badge variant="verified">
+                  {catalogSummary.startupCount} startups
+                </Badge>
               </div>
               <CardTitle className="pt-2">Startup Discovery</CardTitle>
               <CardDescription>
-                No startups or founder matches loaded yet. The researched Indian
-                startup catalog and compatibility scoring launch in Phase 3.
+                {catalogSummary.startupCount} researched Indian startups indexed
+                ({catalogSummary.corroboratedStartupCount} corroborated across
+                multiple sources). Compatibility ranking arrives in Phase 4.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -346,7 +352,7 @@ export function DashboardOverview({
                   className: "w-full",
                 })}
               >
-                Open Discovery Filters
+                Explore Startups
               </Link>
             </CardContent>
           </Card>
@@ -357,12 +363,16 @@ export function DashboardOverview({
                 <span className="flex size-8 items-center justify-center rounded-md border border-border bg-surface-subtle text-foreground">
                   <FileSearch className="size-4" />
                 </span>
-                <Badge variant="neutral">0 founders</Badge>
+                <Badge variant="verified">
+                  {catalogSummary.founderCount} founders ·{" "}
+                  {catalogSummary.evidenceCount} sources
+                </Badge>
               </div>
               <CardTitle className="pt-2">Founder Research</CardTitle>
               <CardDescription>
-                No founder dossiers or SourceEvidence records yet. Provenance
-                research and public-vs-inferred email records are not yet active.
+                {catalogSummary.founderCount} founder profiles backed by{" "}
+                {catalogSummary.evidenceCount} SourceEvidence records. Email
+                discovery is intentionally deferred to later phases.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -374,7 +384,7 @@ export function DashboardOverview({
                   className: "w-full",
                 })}
               >
-                View Module Status
+                Browse Founders
               </Link>
             </CardContent>
           </Card>

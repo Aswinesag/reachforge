@@ -48,7 +48,7 @@ const SIDEBAR_ITEMS: readonly SidebarNavItem[] = [
     label: "Founder Research",
     href: "/research",
     icon: FileSearch,
-    implemented: false,
+    implemented: true,
   },
   {
     label: "Email Studio",
@@ -70,6 +70,8 @@ interface AppShellProps {
 }
 
 function getPageTitle(pathname: string): string {
+  if (pathname.startsWith("/discover/")) return "Startup Profile";
+  if (pathname.startsWith("/founders/")) return "Founder Profile";
   const match = SIDEBAR_ITEMS.find(
     (item) => pathname === item.href || pathname.startsWith(`${item.href}/`)
   );
@@ -154,11 +156,11 @@ export function AppShell({ children, supabaseConfigured }: AppShellProps) {
 
         <div className="border-t border-border p-4">
           <div className="rounded-md border border-border bg-surface-subtle p-3 text-xs">
-            <p className="font-medium text-foreground">Phase 2 Workspace</p>
+            <p className="font-medium text-foreground">Phase 3 Workspace</p>
             <p className="mt-1 leading-relaxed text-muted-foreground">
               {supabaseConfigured
-                ? "Supabase public client connected."
-                : "Running in Local Draft Mode. Profile drafts save in your browser."}
+                ? "Supabase connected. Startup catalog served via curated seed repository."
+                : "Curated Indian startup repository active. Profile drafts save locally."}
             </p>
           </div>
         </div>

@@ -18,6 +18,9 @@ export interface StartupDiscoveryService {
 }
 
 export {
+  getResearchStatusLabel,
+  getSourceKindLabel,
+  getStageLabel,
   INDIAN_HUB_LOCATION_OPTIONS,
   INDUSTRY_OPTIONS,
   ROLE_SUGGESTIONS,
@@ -25,3 +28,11 @@ export {
   startupFilterSchema,
   type StartupDiscoveryFilters,
 } from "./discovery-filters";
+export {
+  getCuratedCatalogSummary,
+  getCuratedStartupDetail,
+  searchCuratedStartups,
+  SeedStartupDiscoveryService,
+  type CatalogSummaryStats,
+  type StartupSearchResult,
+} from "./seed-discovery.service";

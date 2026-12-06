@@ -15,6 +15,12 @@ export type StartupStage =
   | "bootstrapped"
   | "unknown";
 
+export type ResearchStatus =
+  | "corroborated"
+  | "primary_sourced"
+  | "partial"
+  | "unverified";
+
 export type EmailDiscoveryMethod =
   | "public_listed"
   | "pattern_inferred"
@@ -141,6 +147,7 @@ export interface Database {
           hiring_focus: string[];
           primary_source_url: string | null;
           last_verified_at: string | null;
+          research_status: ResearchStatus;
           created_at: string;
           updated_at: string;
         };
@@ -162,6 +169,7 @@ export interface Database {
           hiring_focus?: string[];
           primary_source_url?: string | null;
           last_verified_at?: string | null;
+          research_status?: ResearchStatus;
           created_at?: string;
           updated_at?: string;
         };
@@ -183,6 +191,7 @@ export interface Database {
           hiring_focus?: string[];
           primary_source_url?: string | null;
           last_verified_at?: string | null;
+          research_status?: ResearchStatus;
           created_at?: string;
           updated_at?: string;
         };
@@ -204,6 +213,7 @@ export interface Database {
           education_summary: string | null;
           prior_companies: string[];
           last_researched_at: string | null;
+          research_status: ResearchStatus;
           created_at: string;
           updated_at: string;
         };
@@ -222,6 +232,7 @@ export interface Database {
           education_summary?: string | null;
           prior_companies?: string[];
           last_researched_at?: string | null;
+          research_status?: ResearchStatus;
           created_at?: string;
           updated_at?: string;
         };
@@ -240,6 +251,7 @@ export interface Database {
           education_summary?: string | null;
           prior_companies?: string[];
           last_researched_at?: string | null;
+          research_status?: ResearchStatus;
           created_at?: string;
           updated_at?: string;
         };
