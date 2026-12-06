@@ -332,6 +332,10 @@ export interface OpenAiCompatibleAdapterConfig {
  * Secondary provider-independent adapter for any OpenAI-compatible open-weight
  * inference runtime (e.g., vLLM, llama.cpp server, LM Studio, or local gateway).
  */
+function isGptOssModel(modelId: string): boolean {
+  return /gpt-oss/i.test(modelId);
+}
+
 export class OpenAiCompatibleLlmAdapter implements LlmProviderAdapter {
   readonly providerId = "openai_compatible" as const;
   readonly modelId: string;
@@ -448,6 +452,25 @@ export class OpenAiCompatibleLlmAdapter implements LlmProviderAdapter {
       headers.Authorization = `Bearer ${this.apiKey}`;
     }
 
+    const isGptOss = isGptOssModel(this.modelId);
+    const requestBody: Record<string, unknown> = {
+      model: this.modelId,
+      temperature: 0.35,
+      messages: [
+        { role: "system", content: prompt.systemPrompt },
+        { role: "user", content: prompt.userPrompt },
+      ],
+    };
+
+    if (isGptOss) {
+      // Reasoning models share completion budget between reasoning and final content.
+      requestBody.max_completion_tokens = 2048;
+      requestBody.reasoning_effort = "low";
+      requestBody.include_reasoning = false;
+    } else {
+      requestBody.max_tokens = 900;
+    }
+
     let response: Response;
     try {
       response = await fetchWithTimeout(
@@ -456,15 +479,7 @@ export class OpenAiCompatibleLlmAdapter implements LlmProviderAdapter {
         {
           method: "POST",
           headers,
-          body: JSON.stringify({
-            model: this.modelId,
-            temperature: 0.35,
-            max_tokens: 700,
-            messages: [
-              { role: "system", content: prompt.systemPrompt },
-              { role: "user", content: prompt.userPrompt },
-            ],
-          }),
+          body: JSON.stringify(requestBody),
         },
         this.timeoutMs
       );
@@ -495,9 +510,30 @@ export class OpenAiCompatibleLlmAdapter implements LlmProviderAdapter {
     }
 
     const payload = (await response.json()) as {
-      choices?: Array<{ message?: { content?: string } }>;
+      choices?: Array<{
+        finish_reason?: string | null;
+        message?: { content?: string | null };
+      }>;
     };
-    const rawText = payload.choices?.[0]?.message?.content ?? "";
+    const firstChoice = payload.choices?.[0];
+    const finishReason = firstChoice?.finish_reason ?? null;
+    const rawText =
+      typeof firstChoice?.message?.content === "string"
+        ? firstChoice.message.content
+        : "";
+
+    if (rawText.trim().length === 0) {
+      const reasonDetail =
+        finishReason === "length"
+          ? `Model "${this.modelId}" reached the completion token limit before producing final email content (finish_reason: length).`
+          : `Model "${this.modelId}" returned empty message content${finishReason ? ` (finish_reason: ${finishReason})` : ""}.`;
+      throw new LlmAdapterError(
+        "UPSTREAM_ERROR",
+        this.providerId,
+        reasonDetail,
+        "Retry generation or compose a manual draft below."
+      );
+    }
 
     return {
       rawText,

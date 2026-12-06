@@ -799,4 +799,102 @@ describe("ReachForge Phase 6 Cold Email Generation & Persistence", () => {
       }
     }
   });
+
+  test("configures GPT-OSS-120B reasoning options, rejects empty content without leaking reasoning, and parses final content", async () => {
+    const context = buildEmailGenerationContext({
+      candidate: createTestCandidate(),
+      startup: createTestStartup(),
+      founder: createTestFounder(),
+      ...createTestEvidence(),
+    });
+
+    const capturedBodies: Array<Record<string, unknown>> = [];
+    const emptyReasoningAdapter = new OpenAiCompatibleLlmAdapter({
+      baseUrl: "https://api.groq.com/openai/v1",
+      modelId: "openai/gpt-oss-120b",
+      apiKey: "test-groq-secret-should-not-leak",
+      fetchFn: async (_url, init) => {
+        capturedBodies.push(
+          JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>
+        );
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                finish_reason: "length",
+                message: {
+                  content: "",
+                  reasoning: "PRIVATE_REASONING_TRACE_DO_NOT_EXPOSE",
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      },
+    });
+
+    const prompt = buildEmailGenerationPrompt(context, "professional");
+    await assert.rejects(
+      () => emptyReasoningAdapter.generate(prompt),
+      (err: unknown) =>
+        err instanceof LlmAdapterError &&
+        err.code === "UPSTREAM_ERROR" &&
+        err.message.includes("finish_reason: length") &&
+        !err.message.includes("PRIVATE_REASONING_TRACE_DO_NOT_EXPOSE") &&
+        !err.message.includes("test-groq-secret-should-not-leak")
+    );
+
+    const capturedBody = capturedBodies[0];
+    assert.ok(capturedBody);
+    assert.equal(capturedBody.reasoning_effort, "low");
+    assert.equal(capturedBody.include_reasoning, false);
+    assert.equal(capturedBody.max_completion_tokens, 2048);
+    assert.equal("reasoning_format" in capturedBody, false);
+
+    const successAdapter = new OpenAiCompatibleLlmAdapter({
+      baseUrl: "https://api.groq.com/openai/v1",
+      modelId: "openai/gpt-oss-120b",
+      apiKey: "test-groq-secret-should-not-leak",
+      fetchFn: async () =>
+        new Response(
+          JSON.stringify({
+            choices: [
+              {
+                finish_reason: "stop",
+                message: {
+                  content: JSON.stringify({
+                    subject: "Computer Vision Internship — Niramai Thermalytix",
+                    body: createValidBodyOfWords(118),
+                    personalizationSignals: [
+                      {
+                        signalType: "startup_domain",
+                        label: "Niramai Thermalytix AI imaging",
+                        evidenceId: TEST_STARTUP_EV_ID,
+                        sourceEntity: "startup",
+                      },
+                    ],
+                    usedEvidenceIds: [TEST_STARTUP_EV_ID],
+                  }),
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        ),
+    });
+
+    const generated = await generateGroundedColdEmail({
+      candidate: createTestCandidate(),
+      startup: createTestStartup(),
+      founder: createTestFounder(),
+      ...createTestEvidence(),
+      tone: "professional",
+      adapter: successAdapter,
+    });
+
+    assert.equal(generated.result.generationProvider, "openai_compatible");
+    assert.equal(generated.result.modelIdentifier, "openai/gpt-oss-120b");
+    assert.ok(generated.result.wordCount >= 100);
+  });
 });
