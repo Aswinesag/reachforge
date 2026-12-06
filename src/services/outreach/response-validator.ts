@@ -57,6 +57,61 @@ function extractJsonObjectText(rawText: string): string {
   return candidate.slice(firstBrace, lastBrace + 1);
 }
 
+function repairJsonStringQuirks(jsonText: string): string {
+  let out = "";
+  let inString = false;
+  let escaped = false;
+
+  for (let i = 0; i < jsonText.length; i += 1) {
+    const ch = jsonText[i] ?? "";
+
+    if (inString) {
+      if (escaped) {
+        out += ch;
+        escaped = false;
+        continue;
+      }
+      if (ch === "\\") {
+        out += ch;
+        escaped = true;
+        continue;
+      }
+      if (ch === '"') {
+        out += ch;
+        inString = false;
+        continue;
+      }
+      if (ch === "\r") {
+        if (jsonText[i + 1] === "\n") {
+          i += 1;
+        }
+        out += "\\n";
+        continue;
+      }
+      if (ch === "\n") {
+        out += "\\n";
+        continue;
+      }
+      if (ch === "\t") {
+        out += "\\t";
+        continue;
+      }
+      if (ch.charCodeAt(0) < 0x20) {
+        continue;
+      }
+      out += ch;
+      continue;
+    }
+
+    if (ch === '"') {
+      inString = true;
+    }
+    out += ch;
+  }
+
+  return out.replace(/,\s*([}\]])/g, "$1");
+}
+
 /**
  * Validates raw LLM JSON output against Phase 6 schemas, strips any hallucinated
  * evidence IDs or URLs, resolves verified SourceEvidence provenance, and adds
@@ -72,9 +127,13 @@ export function validateAndNormalizeModelOutput(
   try {
     parsedJson = JSON.parse(jsonSlice);
   } catch {
-    throw new MalformedModelOutputError(
-      "Model output could not be parsed as valid JSON."
-    );
+    try {
+      parsedJson = JSON.parse(repairJsonStringQuirks(jsonSlice));
+    } catch {
+      throw new MalformedModelOutputError(
+        "Model output could not be parsed as valid JSON."
+      );
+    }
   }
 
   const parsedRaw = rawLlmEmailOutputSchema.safeParse(parsedJson);

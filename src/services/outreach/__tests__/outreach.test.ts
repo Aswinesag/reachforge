@@ -475,6 +475,18 @@ describe("ReachForge Phase 6 Cold Email Generation & Persistence", () => {
         ),
       MalformedModelOutputError
     );
+
+    const repairedResult = validateAndNormalizeModelOutput(
+      `{\n  "subject": "Backend engineering internship inquiry",\n  "body": "${createValidBodyOfWords(55)}\n\n${createValidBodyOfWords(55)}",\n  "usedEvidenceIds": [],\n}`,
+      {
+        context,
+        tone: "professional",
+        provider: "ollama",
+        modelIdentifier: "llama3.2:3b",
+      }
+    );
+    assert.equal(repairedResult.subject, "Backend engineering internship inquiry");
+    assert.ok(repairedResult.wordCount >= 100);
   });
 
   test("handles generation timeouts cleanly without hanging", async () => {

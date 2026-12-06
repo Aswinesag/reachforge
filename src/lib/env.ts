@@ -22,7 +22,7 @@ const optionalTimeoutMs = z.preprocess((value) => {
     return Number.isFinite(parsed) ? parsed : undefined;
   }
   return undefined;
-}, z.number().int().min(1000).max(120_000).default(30_000));
+}, z.number().int().min(1000).max(300_000).default(90_000));
 
 const optionalSmtpPort = z.preprocess((value) => {
   if (typeof value === "number" && Number.isFinite(value)) return value;
@@ -139,7 +139,7 @@ export function getServerEnv(): ServerEnv {
       LLM_COMPAT_BASE_URL: undefined,
       LLM_COMPAT_MODEL: undefined,
       LLM_COMPAT_API_KEY: undefined,
-      REACHFORGE_LLM_TIMEOUT_MS: 30_000,
+      REACHFORGE_LLM_TIMEOUT_MS: 90_000,
       SMTP_HOST: undefined,
       SMTP_PORT: undefined,
       SMTP_SECURE: false,

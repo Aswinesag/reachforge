@@ -23,6 +23,73 @@ export interface AuthActionResult {
 
 const OAUTH_NEXT_STORAGE_KEY = "reachforge_oauth_next";
 
+const REACHFORGE_LOCAL_STORAGE_KEYS = [
+  "reachforge.candidate_profile.v1",
+  "reachforge.outreach_drafts.v1",
+  "reachforge.outreach_events.v1",
+  "reachforge.founder_email_research.v1",
+] as const;
+
+const REACHFORGE_LOCAL_STORAGE_PREFIXES = [
+  "reachforge.matches_snapshot.v1.",
+] as const;
+
+export function clearReachForgeLocalStorage(): number {
+  if (typeof window === "undefined") {
+    return 0;
+  }
+
+  let removedCount = 0;
+  try {
+    for (const key of REACHFORGE_LOCAL_STORAGE_KEYS) {
+      if (window.localStorage.getItem(key) !== null) {
+        window.localStorage.removeItem(key);
+        removedCount += 1;
+      }
+    }
+
+    const keysToDelete: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const key = window.localStorage.key(i);
+      if (
+        key &&
+        REACHFORGE_LOCAL_STORAGE_PREFIXES.some((prefix) =>
+          key.startsWith(prefix)
+        )
+      ) {
+        keysToDelete.push(key);
+      }
+    }
+    for (const key of keysToDelete) {
+      window.localStorage.removeItem(key);
+      removedCount += 1;
+    }
+
+    window.dispatchEvent(new CustomEvent("reachforge:auth-changed"));
+  } catch {
+    // Ignore storage errors in restricted browser contexts.
+  }
+
+  return removedCount;
+}
+
+export function saveOAuthNextPath(path: string): void {
+  if (typeof window === "undefined") return;
+  if (
+    path &&
+    path.startsWith("/") &&
+    !path.startsWith("//") &&
+    !path.startsWith("/auth/") &&
+    path !== "/login"
+  ) {
+    try {
+      window.sessionStorage.setItem(OAUTH_NEXT_STORAGE_KEY, path);
+    } catch {
+      // Ignore sessionStorage errors in restricted contexts.
+    }
+  }
+}
+
 export function consumeOAuthErrorFromUrl(): string | null {
   if (typeof window === "undefined") {
     return null;

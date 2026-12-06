@@ -140,7 +140,7 @@ export class OllamaLlmAdapter implements LlmProviderAdapter {
       config.baseUrl ?? "http://127.0.0.1:11434"
     );
     this.modelId = config.modelId?.trim() || "qwen2.5:7b-instruct";
-    this.timeoutMs = config.timeoutMs ?? 30_000;
+    this.timeoutMs = config.timeoutMs ?? 90_000;
     this.fetchFn = config.fetchFn ?? fetch;
   }
 
@@ -258,10 +258,12 @@ export class OllamaLlmAdapter implements LlmProviderAdapter {
           body: JSON.stringify({
             model: this.modelId,
             stream: false,
+            keep_alive: "10m",
             format: "json",
             options: {
               temperature: 0.35,
-              num_predict: 700,
+              num_ctx: 4096,
+              num_predict: 750,
             },
             messages: [
               { role: "system", content: prompt.systemPrompt },
@@ -277,7 +279,7 @@ export class OllamaLlmAdapter implements LlmProviderAdapter {
           "MODEL_TIMEOUT",
           this.providerId,
           `Ollama timed out after ${Math.round(this.timeoutMs / 1000)}s while generating with "${this.modelId}".`,
-          setupHint
+          `Local model generation exceeded ${Math.round(this.timeoutMs / 1000)}s (often due to cold model loading or CPU inference). Try generating again, increase REACHFORGE_LLM_TIMEOUT_MS in .env.local, or compose a manual draft.`
         );
       }
       throw new LlmAdapterError(
