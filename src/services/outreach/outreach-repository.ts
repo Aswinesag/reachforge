@@ -29,6 +29,12 @@ export interface SavedOutreachDraftResult {
   notice?: string;
 }
 
+export interface MarkDraftStatusResult {
+  mode: OutreachPersistenceMode;
+  persistedToSupabase: boolean;
+  notice?: string;
+}
+
 export interface OutreachDraftRepository {
   readonly mode: OutreachPersistenceMode;
   listDrafts(): Promise<LoadedOutreachDrafts>;
@@ -36,7 +42,7 @@ export interface OutreachDraftRepository {
   markDraftStatus(
     draftId: string,
     status: OutreachDraft["status"]
-  ): Promise<void>;
+  ): Promise<MarkDraftStatusResult>;
   deleteDraft(draftId: string): Promise<{ mode: OutreachPersistenceMode; notice?: string }>;
   clearDrafts(): Promise<void>;
 }
@@ -198,10 +204,15 @@ export class LocalDraftOutreachRepository implements OutreachDraftRepository {
   async markDraftStatus(
     draftId: string,
     status: OutreachDraft["status"]
-  ): Promise<void> {
+  ): Promise<MarkDraftStatusResult> {
     const { drafts } = readLocalDraftArray();
     const existing = drafts.find((d) => d.id === draftId);
-    if (!existing) return;
+    if (!existing) {
+      return {
+        mode: this.mode,
+        persistedToSupabase: false,
+      };
+    }
     const nowIso = new Date().toISOString();
     const updated: OutreachDraft = {
       ...existing,
@@ -213,6 +224,10 @@ export class LocalDraftOutreachRepository implements OutreachDraftRepository {
       updated,
       ...drafts.filter((d) => d.id !== draftId),
     ]);
+    return {
+      mode: this.mode,
+      persistedToSupabase: false,
+    };
   }
 
   async deleteDraft(
@@ -234,6 +249,10 @@ export class LocalDraftOutreachRepository implements OutreachDraftRepository {
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+export type BrowserSupabaseDraftClient = ReturnType<
+  typeof createBrowserSupabaseClient
+>;
+
 /**
  * Supabase-backed adapter using the public anon client only (never service-role).
  * Falls back cleanly to Local Draft Mode when Supabase is absent, unauthenticated,
@@ -242,11 +261,21 @@ const UUID_REGEX =
 export class SupabaseOutreachDraftRepository implements OutreachDraftRepository {
   readonly mode = "supabase" as const;
   private readonly localMirror = new LocalDraftOutreachRepository();
-  private readonly eventRepo = new SupabaseOutreachEventRepository();
+  private readonly eventRepo: SupabaseOutreachEventRepository;
+  private readonly getClient: () => BrowserSupabaseDraftClient;
+
+  constructor(
+    getClient: () => BrowserSupabaseDraftClient = createBrowserSupabaseClient,
+    eventRepo?: SupabaseOutreachEventRepository
+  ) {
+    this.getClient = getClient;
+    this.eventRepo =
+      eventRepo ?? new SupabaseOutreachEventRepository(getClient);
+  }
 
   async listDrafts(): Promise<LoadedOutreachDrafts> {
     const localResult = await this.localMirror.listDrafts();
-    const client = createBrowserSupabaseClient();
+    const client = this.getClient();
     if (!client) {
       return localResult;
     }
@@ -312,7 +341,7 @@ export class SupabaseOutreachDraftRepository implements OutreachDraftRepository 
     input: SaveOutreachDraftInput
   ): Promise<SavedOutreachDraftResult> {
     const localSaved = await this.localMirror.saveDraft(input);
-    const client = createBrowserSupabaseClient();
+    const client = this.getClient();
     if (!client || !UUID_REGEX.test(localSaved.draft.candidateId)) {
       return localSaved;
     }
@@ -368,8 +397,8 @@ export class SupabaseOutreachDraftRepository implements OutreachDraftRepository 
     return {
       draft: record,
       mode: "supabase",
-      notice: eventResult.notice
-        ? `Draft saved to Supabase PostgreSQL (${eventResult.notice})`
+      notice: !eventResult.persistedToSupabase
+        ? `Draft saved to Supabase PostgreSQL, while activity event fell back to Local Draft Mode (${eventResult.notice ?? "Supabase insert unavailable"}).`
         : "Draft saved to Supabase PostgreSQL.",
     };
   }
@@ -377,21 +406,49 @@ export class SupabaseOutreachDraftRepository implements OutreachDraftRepository 
   async markDraftStatus(
     draftId: string,
     status: OutreachDraft["status"]
-  ): Promise<void> {
+  ): Promise<MarkDraftStatusResult> {
     await this.localMirror.markDraftStatus(draftId, status);
-    const client = createBrowserSupabaseClient();
-    if (!client) return;
-    await client
+    const localAfter = await this.localMirror.listDrafts();
+    const localDraft = localAfter.drafts.find((d) => d.id === draftId);
+
+    const client = this.getClient();
+    if (!client || (localDraft && !UUID_REGEX.test(localDraft.candidateId))) {
+      return {
+        mode: "local_draft",
+        persistedToSupabase: false,
+        notice:
+          "Draft status updated in Local Draft Mode only.",
+      };
+    }
+
+    const { data, error } = await client
       .from("outreach_drafts")
       .update({ status, last_edited_at: new Date().toISOString() })
-      .eq("id", draftId);
+      .eq("id", draftId)
+      .select("id")
+      .maybeSingle();
+
+    if (error || !data) {
+      return {
+        mode: "local_draft",
+        persistedToSupabase: false,
+        notice: error
+          ? `Supabase draft status update failed (${error.message}). Status updated in Local Draft Mode only.`
+          : "Supabase draft status update was not applied (missing row or permission denied). Status updated in Local Draft Mode only.",
+      };
+    }
+
+    return {
+      mode: "supabase",
+      persistedToSupabase: true,
+    };
   }
 
   async deleteDraft(
     draftId: string
   ): Promise<{ mode: OutreachPersistenceMode; notice?: string }> {
     await this.localMirror.deleteDraft(draftId);
-    const client = createBrowserSupabaseClient();
+    const client = this.getClient();
     if (!client) {
       return { mode: "local_draft", notice: "Draft removed locally." };
     }

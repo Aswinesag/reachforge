@@ -121,16 +121,15 @@ export async function POST(request: Request) {
       : undefined,
     markDraftTestSent: supabase
       ? async (draftId) => {
-          try {
-            await supabase
-              .from("outreach_drafts")
-              .update({
-                status: "test_sent",
-                last_edited_at: new Date().toISOString(),
-              })
-              .eq("id", draftId);
-          } catch {
-            // Best-effort draft status update
+          const { error } = await supabase
+            .from("outreach_drafts")
+            .update({
+              status: "test_sent",
+              last_edited_at: new Date().toISOString(),
+            })
+            .eq("id", draftId);
+          if (error) {
+            throw new Error(error.message);
           }
         }
       : undefined,

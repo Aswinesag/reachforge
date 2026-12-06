@@ -850,6 +850,7 @@ export function EmailStudioWorkspace({
   const handleDeleteDraft = async (draftId: string) => {
     const repo = getOutreachDraftRepository();
     const res = await repo.deleteDraft(draftId);
+    setPersistenceMode(res.mode);
     const [refreshed, refreshedEvents] = await Promise.all([
       repo.listDrafts(),
       getOutreachEventRepository().listAllEvents(),
@@ -889,11 +890,21 @@ export function EmailStudioWorkspace({
 
       if (accepted && activeDraftId) {
         const draftRepo = getOutreachDraftRepository();
-        await draftRepo.markDraftStatus(activeDraftId, "test_sent");
+        const statusResult = await draftRepo.markDraftStatus(
+          activeDraftId,
+          "test_sent"
+        );
+        setPersistenceMode(statusResult.mode);
         const refreshedDrafts = await draftRepo.listDrafts();
         setSavedDrafts(refreshedDrafts.drafts);
         setStatus("test_sent");
         setSavedBaseline((prev) => ({ ...prev, status: "test_sent" }));
+        if (!statusResult.persistedToSupabase && statusResult.notice) {
+          setFeedback({
+            type: "warning",
+            message: statusResult.notice,
+          });
+        }
       }
     },
     [activeDraftId]

@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { createBrowserSupabaseClient } from "@/lib/supabase/client";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { createBrowserSupabaseClient } from "../../lib/supabase/client";
+import { isSupabaseConfigured } from "../../lib/supabase/config";
 import {
   candidateOnboardingProfileSchema,
   type CandidateOnboardingProfile,
   type Json,
-} from "@/types";
+} from "../../types";
 
 export type PersistenceMode = "local_draft" | "supabase";
 
@@ -109,6 +109,10 @@ export class LocalDraftCandidateRepository implements CandidateProfileRepository
   }
 }
 
+export type BrowserSupabaseCandidateClient = ReturnType<
+  typeof createBrowserSupabaseClient
+>;
+
 /**
  * Supabase-backed adapter using the public anon client only (never service-role).
  * Maps structured onboarding fields into `candidates` + `cv_parsed_data` JSONB
@@ -117,9 +121,16 @@ export class LocalDraftCandidateRepository implements CandidateProfileRepository
 export class SupabaseCandidateRepository implements CandidateProfileRepository {
   readonly mode = "supabase" as const;
   private readonly localMirror = new LocalDraftCandidateRepository();
+  private readonly getClient: () => BrowserSupabaseCandidateClient;
+
+  constructor(
+    getClient: () => BrowserSupabaseCandidateClient = createBrowserSupabaseClient
+  ) {
+    this.getClient = getClient;
+  }
 
   async loadProfile(): Promise<LoadedCandidateProfile> {
-    const client = createBrowserSupabaseClient();
+    const client = this.getClient();
     if (!client) {
       return this.localMirror.loadProfile();
     }
@@ -141,7 +152,7 @@ export class SupabaseCandidateRepository implements CandidateProfileRepository {
     if (error || !data) {
       return {
         ...localSnapshot,
-        mode: "supabase",
+        mode: "local_draft",
         notice: error
           ? `Supabase read failed (${error.message}); showing local browser draft.`
           : localSnapshot.notice,
@@ -168,7 +179,7 @@ export class SupabaseCandidateRepository implements CandidateProfileRepository {
     const validated = candidateOnboardingProfileSchema.parse(profile);
     const localSaved = await this.localMirror.saveProfile(validated);
 
-    const client = createBrowserSupabaseClient();
+    const client = this.getClient();
     if (!client) {
       return localSaved;
     }
@@ -195,12 +206,20 @@ export class SupabaseCandidateRepository implements CandidateProfileRepository {
       cv_parsed_data: validated as unknown as Json,
     };
 
-    const { data: existing } = await client
+    const { data: existing, error: existingError } = await client
       .from("candidates")
       .select("id")
       .eq("email", validated.email)
       .limit(1)
       .maybeSingle();
+
+    if (existingError) {
+      return {
+        ...localSaved,
+        mode: "local_draft",
+        notice: `Supabase sync failed (${existingError.message}). Changes are saved in Local Draft Mode only.`,
+      };
+    }
 
     const result = existing
       ? await client
@@ -215,11 +234,11 @@ export class SupabaseCandidateRepository implements CandidateProfileRepository {
           .select("updated_at")
           .single();
 
-    if (result.error) {
+    if (result.error || !result.data) {
       return {
         ...localSaved,
         mode: "local_draft",
-        notice: `Supabase sync failed (${result.error.message}). Changes are saved in Local Draft Mode only.`,
+        notice: `Supabase sync failed (${result.error?.message ?? "no row returned"}). Changes are saved in Local Draft Mode only.`,
       };
     }
 

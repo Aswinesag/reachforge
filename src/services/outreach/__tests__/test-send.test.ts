@@ -1,12 +1,24 @@
 import assert from "node:assert/strict";
 import test, { describe } from "node:test";
-import type { Founder, Startup } from "../../../types";
+import type {
+  CandidateOnboardingProfile,
+  Founder,
+  Startup,
+} from "../../../types";
+import {
+  SupabaseCandidateRepository,
+  type BrowserSupabaseCandidateClient,
+} from "../../candidate/candidate-repository";
 import {
   LocalDraftOutreachEventRepository,
   SupabaseOutreachEventRepository,
   type BrowserSupabaseLike,
 } from "../outreach-events.repository";
-import { LocalDraftOutreachRepository } from "../outreach-repository";
+import {
+  LocalDraftOutreachRepository,
+  SupabaseOutreachDraftRepository,
+  type BrowserSupabaseDraftClient,
+} from "../outreach-repository";
 import {
   getPublicSmtpStatus,
   NodemailerSmtpAdapter,
@@ -670,6 +682,248 @@ describe("ReachForge Phase 7 Controlled Test Sending & Activity Tracking", () =>
       });
       assert.equal(limited.status, 429);
       assert.equal(limited.body.code, "RATE_LIMITED");
+    });
+  });
+
+  describe("RLS permission-denied & local fallback accuracy", () => {
+    const rlsError = {
+      code: "42501",
+      message: "new row violates row-level security policy",
+    };
+
+    function createProfileFixture(): CandidateOnboardingProfile {
+      return {
+        fullName: "Aarav Kulkarni",
+        email: "aarav@example.edu.in",
+        linkedinUrl: "",
+        githubUrl: "",
+        websiteUrl: "",
+        education: {
+          institution: "IIT Madras",
+          degree: "B.Tech",
+          fieldOfStudy: "Computer Science",
+          graduationYear: 2027,
+        },
+        skills: ["TypeScript", "PostgreSQL"],
+        workExperience: [],
+        internships: [],
+        projects: [],
+        achievements: [],
+        preferredRoles: ["Backend Engineer"],
+        preferredIndustries: ["Fintech"],
+        preferredStages: ["seed"],
+        preferredLocations: ["Bengaluru"],
+        cv: {
+          filename: null,
+          fileSizeBytes: null,
+          pageCount: null,
+          rawText: "",
+          extractedAt: null,
+        },
+      };
+    }
+
+    test("SupabaseCandidateRepository reports local_draft and preserves local profile on RLS errors", async () => {
+      await withMockLocalStorage(async () => {
+        const mockRlsClient = {
+          from: () => ({
+            select: () => ({
+              eq: () => ({
+                limit: () => ({
+                  maybeSingle: async () => ({
+                    data: null,
+                    error: rlsError,
+                  }),
+                }),
+                order: () => ({
+                  limit: () => ({
+                    maybeSingle: async () => ({
+                      data: null,
+                      error: rlsError,
+                    }),
+                  }),
+                }),
+              }),
+            }),
+            insert: () => ({
+              select: () => ({
+                single: async () => ({
+                  data: null,
+                  error: rlsError,
+                }),
+              }),
+            }),
+          }),
+        } as unknown as BrowserSupabaseCandidateClient;
+
+        const repo = new SupabaseCandidateRepository(() => mockRlsClient);
+        const saved = await repo.saveProfile(createProfileFixture());
+
+        assert.equal(saved.mode, "local_draft");
+        assert.match(saved.notice ?? "", /Local Draft Mode only/i);
+        assert.doesNotMatch(saved.notice ?? "", /^Profile saved to Supabase/i);
+
+        const loaded = await repo.loadProfile();
+        assert.equal(loaded.mode, "local_draft");
+        assert.equal(loaded.profile?.email, "aarav@example.edu.in");
+        assert.match(loaded.notice ?? "", /Supabase read failed/i);
+      });
+    });
+
+    test("SupabaseCandidateRepository reports local_draft when Supabase returns no readable row", async () => {
+      await withMockLocalStorage(async () => {
+        const mockEmptySelectClient = {
+          from: () => ({
+            select: () => ({
+              eq: () => ({
+                limit: () => ({
+                  maybeSingle: async () => ({
+                    data: null,
+                    error: null,
+                  }),
+                }),
+                order: () => ({
+                  limit: () => ({
+                    maybeSingle: async () => ({
+                      data: null,
+                      error: null,
+                    }),
+                  }),
+                }),
+              }),
+            }),
+            insert: () => ({
+              select: () => ({
+                single: async () => ({
+                  data: null,
+                  error: rlsError,
+                }),
+              }),
+            }),
+          }),
+        } as unknown as BrowserSupabaseCandidateClient;
+
+        const repo = new SupabaseCandidateRepository(
+          () => mockEmptySelectClient
+        );
+        await repo.saveProfile(createProfileFixture());
+
+        const loaded = await repo.loadProfile();
+        assert.equal(loaded.mode, "local_draft");
+        assert.equal(loaded.profile?.fullName, "Aarav Kulkarni");
+      });
+    });
+
+    test("SupabaseOutreachDraftRepository falls back to local_draft on RLS errors across save, list, markDraftStatus, and delete", async () => {
+      await withMockLocalStorage(async () => {
+        const mockRlsClient = {
+          from: () => ({
+            select: () => ({
+              order: () => ({
+                limit: async () => ({
+                  data: null,
+                  error: rlsError,
+                }),
+              }),
+            }),
+            upsert: async () => ({ error: rlsError }),
+            update: () => ({
+              eq: () => ({
+                select: () => ({
+                  maybeSingle: async () => ({
+                    data: null,
+                    error: rlsError,
+                  }),
+                }),
+              }),
+            }),
+            delete: () => ({
+              eq: async () => ({ error: rlsError }),
+            }),
+          }),
+        } as unknown as BrowserSupabaseDraftClient;
+
+        const repo = new SupabaseOutreachDraftRepository(() => mockRlsClient);
+        const saved = await repo.saveDraft({
+          candidateId: CANDIDATE_UUID,
+          founderId: FOUNDER_ID,
+          founderEmailId: null,
+          matchId: null,
+          subject: "RLS Fallback Subject",
+          body: "Grounded draft content stored locally when RLS denies anon.",
+          generationMode: "manual_edited",
+          tone: "professional",
+          personalizationSignals: [],
+          evidenceReferences: [],
+          generationProvider: null,
+          modelIdentifier: null,
+          generatedAt: null,
+          status: "draft",
+        });
+
+        assert.equal(saved.mode, "local_draft");
+        assert.match(saved.notice ?? "", /Saved in Local Draft Mode instead/i);
+
+        const listed = await repo.listDrafts();
+        assert.equal(listed.mode, "local_draft");
+        assert.equal(listed.drafts.length, 1);
+        assert.match(listed.notice ?? "", /Supabase drafts read failed/i);
+
+        const statusRes = await repo.markDraftStatus(saved.draft.id, "test_sent");
+        assert.equal(statusRes.mode, "local_draft");
+        assert.equal(statusRes.persistedToSupabase, false);
+        assert.match(
+          statusRes.notice ?? "",
+          /Supabase draft status update failed.*Local Draft Mode only/i
+        );
+
+        const afterMark = await repo.listDrafts();
+        assert.equal(afterMark.drafts[0]?.status, "test_sent");
+
+        const deleted = await repo.deleteDraft(saved.draft.id);
+        assert.equal(deleted.mode, "local_draft");
+        assert.match(deleted.notice ?? "", /Supabase delete failed/i);
+
+        const afterDelete = await repo.listDrafts();
+        assert.equal(afterDelete.drafts.length, 0);
+      });
+    });
+
+    test("SupabaseOutreachEventRepository reports local_draft on RLS read and write denial", async () => {
+      await withMockLocalStorage(async () => {
+        const mockRlsClient = {
+          from: () => ({
+            insert: async () => ({ error: rlsError }),
+            select: () => ({
+              order: () => ({
+                limit: async () => ({
+                  data: null,
+                  error: rlsError,
+                }),
+              }),
+            }),
+          }),
+        } as unknown as BrowserSupabaseLike;
+
+        const repo = new SupabaseOutreachEventRepository(() => mockRlsClient);
+        const recorded = await repo.recordEvent({
+          draftId: DRAFT_ID,
+          candidateId: CANDIDATE_UUID,
+          founderId: FOUNDER_ID,
+          eventType: "test_send_accepted",
+          status: "accepted",
+          recipientEmail: "candidate.self@example.edu.in",
+        });
+
+        assert.equal(recorded.mode, "local_draft");
+        assert.equal(recorded.persistedToSupabase, false);
+        assert.match(recorded.notice ?? "", /Local Draft Mode only/i);
+
+        const listed = await repo.listAllEvents();
+        assert.equal(listed.mode, "local_draft");
+        assert.equal(listed.events.length, 1);
+        assert.match(listed.notice ?? "", /Supabase activity query failed/i);
+      });
     });
   });
 });

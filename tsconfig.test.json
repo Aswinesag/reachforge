@@ -15,6 +15,7 @@
     "src/lib/email/**/*.ts",
     "src/lib/supabase/config.ts",
     "src/lib/supabase/client.ts",
+    "src/services/candidate/candidate-repository.ts",
     "src/services/matching/**/*.ts",
     "src/services/email/**/*.ts",
     "src/services/outreach/**/*.ts"
