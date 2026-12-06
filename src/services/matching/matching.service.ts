@@ -1,4 +1,4 @@
-import type { Candidate, Founder, FounderMatch, Startup } from "@/types";
+import type { Candidate, Founder, FounderMatch, Startup } from "../../types/domain";
 
 export interface MatchingWeights {
   skills: number;
@@ -28,3 +28,8 @@ export interface MatchingEngine {
     weights?: MatchingWeights;
   }): FounderMatch;
 }
+
+export * from "./matching-config";
+export * from "./matching-engine";
+export * from "./matching-repository";
+export * from "./matching-schemas";

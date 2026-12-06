@@ -11,6 +11,7 @@ import {
   FileSearch,
   Mail,
   Send,
+  Sparkles,
   UserCircle,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -168,6 +169,13 @@ export function DashboardOverview({
           >
             <Compass className="size-4" />
             <span>Discover Startups</span>
+          </Link>
+          <Link
+            href="/matches"
+            className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+          >
+            <Sparkles className="size-4" />
+            <span>Your Matches</span>
           </Link>
         </div>
       </section>

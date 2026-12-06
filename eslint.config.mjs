@@ -11,6 +11,7 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
+    ".tmp-test/**",
     "next-env.d.ts",
     // Vendored PDF.js worker asset
     "public/pdf.worker.min.mjs",

@@ -11,6 +11,7 @@ import {
   Menu,
   Send,
   ShieldCheck,
+  Sparkles,
   UserCircle,
   X,
 } from "lucide-react";
@@ -51,6 +52,12 @@ const SIDEBAR_ITEMS: readonly SidebarNavItem[] = [
     implemented: true,
   },
   {
+    label: "Your Matches",
+    href: "/matches",
+    icon: Sparkles,
+    implemented: true,
+  },
+  {
     label: "Email Studio",
     href: "/emails",
     icon: Mail,
@@ -72,6 +79,7 @@ interface AppShellProps {
 function getPageTitle(pathname: string): string {
   if (pathname.startsWith("/discover/")) return "Startup Profile";
   if (pathname.startsWith("/founders/")) return "Founder Profile";
+  if (pathname.startsWith("/matches")) return "Your Matches";
   const match = SIDEBAR_ITEMS.find(
     (item) => pathname === item.href || pathname.startsWith(`${item.href}/`)
   );

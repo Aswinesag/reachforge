@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "noEmit": false,
+    "outDir": ".tmp-test",
+    "rootDir": "src",
+    "incremental": false
+  },
+  "include": [
+    "src/types/database.ts",
+    "src/types/domain.ts",
+    "src/services/matching/**/*.ts"
+  ],
+  "exclude": ["node_modules", ".next"]
+}
