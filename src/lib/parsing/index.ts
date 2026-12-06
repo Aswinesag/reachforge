@@ -5,3 +5,13 @@ export interface CvParserAdapter {
   extractText(fileBuffer: ArrayBuffer): Promise<string>;
   parseProfileSignals(rawText: string): CandidateParsedCv;
 }
+
+export {
+  CvParsingError,
+  extractConservativeCvSignals,
+  extractPdfTextWithPdfJs,
+  MAX_CV_FILE_BYTES,
+  parseCvPdfFile,
+  pdfFileValidationSchema,
+  validatePdfFile,
+} from "./pdf-cv-parser";

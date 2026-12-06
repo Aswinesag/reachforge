@@ -1,0 +1,426 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import {
+  ArrowRight,
+  Building2,
+  CheckCircle2,
+  Circle,
+  Compass,
+  FileSearch,
+  Mail,
+  Send,
+  UserCircle,
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import {
+  calculateProfileCompletion,
+  getCandidateProfileRepository,
+  type PersistenceMode,
+} from "@/services/candidate/candidate.service";
+import type { CandidateOnboardingProfile } from "@/types";
+
+interface DashboardOverviewProps {
+  supabaseConfigured: boolean;
+}
+
+export function DashboardOverview({
+  supabaseConfigured,
+}: DashboardOverviewProps) {
+  const [loading, setLoading] = React.useState(true);
+  const [profile, setProfile] =
+    React.useState<CandidateOnboardingProfile | null>(null);
+  const [persistenceMode, setPersistenceMode] = React.useState<PersistenceMode>(
+    supabaseConfigured ? "supabase" : "local_draft"
+  );
+  const [updatedAt, setUpdatedAt] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    let active = true;
+    const repo = getCandidateProfileRepository();
+
+    repo.loadProfile().then((result) => {
+      if (!active) return;
+      setProfile(result.profile);
+      setPersistenceMode(result.mode);
+      setUpdatedAt(result.updatedAt);
+      setLoading(false);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const completion = React.useMemo(
+    () => calculateProfileCompletion(profile),
+    [profile]
+  );
+
+  const personalSection = completion.sections.find((s) => s.id === "personal");
+  const educationSection = completion.sections.find(
+    (s) => s.id === "education"
+  );
+  const backgroundSection = completion.sections.find(
+    (s) => s.id === "background"
+  );
+  const preferencesSection = completion.sections.find(
+    (s) => s.id === "preferences"
+  );
+  const cvSection = completion.sections.find((s) => s.id === "cv");
+
+  const checklistItems = [
+    {
+      id: "personal",
+      title: "Complete personal info & profile links",
+      detail:
+        personalSection?.status === "complete"
+          ? "Personal details and links added."
+          : personalSection?.missingItems.join(", ") ?? "Add name, email, and links.",
+      done: personalSection?.status === "complete",
+      href: "/profile#personal",
+    },
+    {
+      id: "education",
+      title: "Add education background",
+      detail:
+        educationSection?.status === "complete"
+          ? "Institution, degree, field, and graduation year recorded."
+          : educationSection?.missingItems.join(", ") ?? "Add education details.",
+      done: educationSection?.status === "complete",
+      href: "/profile#education",
+    },
+    {
+      id: "cv-background",
+      title: "Upload PDF CV or add skills & projects",
+      detail:
+        cvSection?.status === "complete" ||
+        backgroundSection?.status === "complete"
+          ? `Skills listed: ${profile?.skills.length ?? 0} · CV ${profile?.cv.filename ? "attached" : "optional"}`
+          : "Upload your CV for PDF.js extraction or fill skills, experience, and projects manually.",
+      done:
+        cvSection?.status === "complete" &&
+        backgroundSection?.status !== "incomplete",
+      href: "/profile#cv",
+    },
+    {
+      id: "preferences",
+      title: "Define startup & role preferences",
+      detail:
+        preferencesSection?.status === "complete"
+          ? "Roles, industries, stages, and locations configured."
+          : preferencesSection?.missingItems.join(", ") ??
+            "Select target roles, industries, stages, and cities.",
+      done: preferencesSection?.status === "complete",
+      href: "/profile#preferences",
+    },
+  ];
+
+  return (
+    <div className="flex flex-col gap-6">
+      {/* Welcome Header */}
+      <section className="flex flex-col justify-between gap-4 rounded-lg border border-border bg-card p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:flex-row sm:items-center">
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="neutral">Indian Startup Career Networking</Badge>
+            <Badge variant={persistenceMode === "supabase" ? "verified" : "inferred"}>
+              {persistenceMode === "supabase"
+                ? "Supabase Persistence"
+                : "Local Draft Mode"}
+            </Badge>
+          </div>
+          <h2 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+            {profile?.fullName
+              ? `Welcome back, ${profile.fullName}`
+              : "Welcome to ReachForge"}
+          </h2>
+          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
+            Build an accurate candidate profile so upcoming discovery and matching
+            modules can rank Indian startup founders based on real overlap—not
+            generic outreach templates.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            href="/profile"
+            className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+          >
+            <UserCircle className="size-4" />
+            <span>{profile ? "Edit My Profile" : "Complete My Profile"}</span>
+          </Link>
+          <Link
+            href="/discover"
+            className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+          >
+            <Compass className="size-4" />
+            <span>Discover Startups</span>
+          </Link>
+        </div>
+      </section>
+
+      {/* Profile Completion + Onboarding Checklist */}
+      <section className="grid gap-6 lg:grid-cols-5">
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle>Profile Completion</CardTitle>
+              <span className="font-mono text-sm font-semibold text-foreground">
+                {loading ? "—" : `${completion.percentage}%`}
+              </span>
+            </div>
+            <CardDescription>
+              Calculated transparently from completed profile sections (no
+              inflated scores).
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <Progress
+              value={loading ? 0 : completion.percentage}
+              label="Candidate profile completion"
+            />
+
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span>
+                {loading
+                  ? "Checking saved profile..."
+                  : `${completion.completedSectionsCount} of ${completion.totalSectionsCount} sections complete`}
+              </span>
+              <span className="font-mono">
+                {loading
+                  ? "0 / 100 pts"
+                  : `${completion.earnedPoints} / ${completion.totalPoints} pts`}
+              </span>
+            </div>
+
+            {!loading && (
+              <div className="space-y-2 border-t border-border pt-3">
+                {completion.sections.map((section) => (
+                  <div
+                    key={section.id}
+                    className="flex items-start justify-between gap-3 text-xs"
+                  >
+                    <div className="space-y-0.5">
+                      <p className="font-medium text-foreground">
+                        {section.label}
+                      </p>
+                      {section.missingItems.length > 0 ? (
+                        <p className="text-[11px] text-muted-foreground">
+                          Missing: {section.missingItems.join(", ")}
+                        </p>
+                      ) : (
+                        <p className="text-[11px] text-status-verified-fg">
+                          All required fields recorded
+                        </p>
+                      )}
+                    </div>
+                    <Badge
+                      variant={
+                        section.status === "complete"
+                          ? "verified"
+                          : section.status === "partial"
+                            ? "inferred"
+                            : "neutral"
+                      }
+                    >
+                      {section.earnedPoints}/{section.maxPoints}
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {updatedAt && (
+              <p className="border-t border-border pt-2.5 text-[11px] text-muted-foreground">
+                Last saved:{" "}
+                <span className="font-mono">
+                  {new Date(updatedAt).toLocaleString()}
+                </span>
+              </p>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="lg:col-span-3">
+          <CardHeader>
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle>Onboarding Checklist</CardTitle>
+              <Badge variant={completion.isReadyForDiscovery ? "verified" : "neutral"}>
+                {completion.isReadyForDiscovery
+                  ? "Ready for matching"
+                  : "Onboarding in progress"}
+              </Badge>
+            </div>
+            <CardDescription>
+              Complete these steps so future matching and personalised outreach
+              have grounded candidate context.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {checklistItems.map((item) => (
+              <Link
+                key={item.id}
+                href={item.href}
+                className="flex items-start justify-between gap-3 rounded-md border border-border bg-surface-subtle/60 p-3.5 transition-colors hover:bg-muted/70"
+              >
+                <div className="flex items-start gap-3">
+                  {item.done ? (
+                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-status-verified-fg" />
+                  ) : (
+                    <Circle className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                  )}
+                  <div className="space-y-0.5">
+                    <p className="text-sm font-medium text-foreground">
+                      {item.title}
+                    </p>
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      {item.detail}
+                    </p>
+                  </div>
+                </div>
+                <ArrowRight className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+              </Link>
+            ))}
+
+            <div className="rounded-md border border-border bg-card p-3.5 text-xs leading-relaxed text-muted-foreground">
+              <p className="font-medium text-foreground">Getting Started</p>
+              <p className="mt-1">
+                Start in{" "}
+                <Link
+                  href="/profile"
+                  className="font-medium text-foreground underline underline-offset-4"
+                >
+                  My Profile
+                </Link>{" "}
+                by uploading a PDF CV for local PDF.js extraction or filling in
+                your education, skills, projects, and startup preferences
+                directly.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      </section>
+
+      {/* Honest Empty States for Upcoming Modules */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-foreground">
+            Workspace Activity & Module Status
+          </h3>
+          <span className="text-xs text-muted-foreground">
+            Live counts only — no sample data
+          </span>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-3">
+          <Card className="flex flex-col justify-between">
+            <CardHeader>
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex size-8 items-center justify-center rounded-md border border-border bg-surface-subtle text-foreground">
+                  <Building2 className="size-4" />
+                </span>
+                <Badge variant="neutral">0 startups</Badge>
+              </div>
+              <CardTitle className="pt-2">Startup Discovery</CardTitle>
+              <CardDescription>
+                No startups or founder matches loaded yet. The researched Indian
+                startup catalog and compatibility scoring launch in Phase 3.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Link
+                href="/discover"
+                className={buttonVariants({
+                  variant: "outline",
+                  size: "sm",
+                  className: "w-full",
+                })}
+              >
+                Open Discovery Filters
+              </Link>
+            </CardContent>
+          </Card>
+
+          <Card className="flex flex-col justify-between">
+            <CardHeader>
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex size-8 items-center justify-center rounded-md border border-border bg-surface-subtle text-foreground">
+                  <FileSearch className="size-4" />
+                </span>
+                <Badge variant="neutral">0 founders</Badge>
+              </div>
+              <CardTitle className="pt-2">Founder Research</CardTitle>
+              <CardDescription>
+                No founder dossiers or SourceEvidence records yet. Provenance
+                research and public-vs-inferred email records are not yet active.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Link
+                href="/research"
+                className={buttonVariants({
+                  variant: "outline",
+                  size: "sm",
+                  className: "w-full",
+                })}
+              >
+                View Module Status
+              </Link>
+            </CardContent>
+          </Card>
+
+          <Card className="flex flex-col justify-between">
+            <CardHeader>
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex size-8 items-center justify-center rounded-md border border-border bg-surface-subtle text-foreground">
+                  <Send className="size-4" />
+                </span>
+                <Badge variant="neutral">0 drafts · 0 events</Badge>
+              </div>
+              <CardTitle className="pt-2">Outreach Activity</CardTitle>
+              <CardDescription>
+                No cold-email drafts or outreach events recorded. Draft
+                generation, editing, and test-only sending arrive in later
+                phases.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex gap-2">
+              <Link
+                href="/emails"
+                className={buttonVariants({
+                  variant: "outline",
+                  size: "sm",
+                  className: "flex-1 gap-1.5",
+                })}
+              >
+                <Mail className="size-3.5" />
+                <span>Studio</span>
+              </Link>
+              <Link
+                href="/outreach"
+                className={buttonVariants({
+                  variant: "outline",
+                  size: "sm",
+                  className: "flex-1 gap-1.5",
+                })}
+              >
+                <Send className="size-3.5" />
+                <span>Tracker</span>
+              </Link>
+            </CardContent>
+          </Card>
+        </div>
+      </section>
+    </div>
+  );
+}

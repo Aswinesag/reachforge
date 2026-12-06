@@ -21,3 +21,20 @@ export interface CandidateService {
   getActiveCandidate(candidateId: string): Promise<Candidate | null>;
   upsertCandidate(input: UpsertCandidateInput): Promise<Candidate>;
 }
+
+export {
+  getCandidateProfileRepository,
+  LocalDraftCandidateRepository,
+  SupabaseCandidateRepository,
+  type CandidateProfileRepository,
+  type LoadedCandidateProfile,
+  type PersistenceMode,
+  type SavedCandidateProfile,
+} from "./candidate-repository";
+export {
+  calculateProfileCompletion,
+  type ProfileCompletionReport,
+  type ProfileSectionCompletion,
+  type ProfileSectionId,
+  type SectionStatus,
+} from "./profile-completion";

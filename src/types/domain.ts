@@ -255,3 +255,139 @@ export interface FounderWithDetails {
   emails: FounderEmail[];
   evidence: SourceEvidence[];
 }
+
+// ---------------------------------------------------------------------------
+// Phase 2: Candidate Onboarding & Conservative CV Extraction Schemas
+// ---------------------------------------------------------------------------
+
+export const optionalHttpUrlSchema = z
+  .string()
+  .trim()
+  .refine(
+    (value) => {
+      if (value === "") return true;
+      try {
+        const parsed = new URL(value);
+        return parsed.protocol === "http:" || parsed.protocol === "https:";
+      } catch {
+        return false;
+      }
+    },
+    { message: "Enter a valid http:// or https:// URL" }
+  );
+
+export const candidateEducationSchema = z.object({
+  institution: z.string().trim().max(160, "Institution name is too long"),
+  degree: z.string().trim().max(120, "Degree is too long"),
+  fieldOfStudy: z.string().trim().max(120, "Field of study is too long"),
+  graduationYear: z
+    .number()
+    .int("Graduation year must be a whole year")
+    .min(1980, "Graduation year must be 1980 or later")
+    .max(2040, "Graduation year must be 2040 or earlier")
+    .nullable(),
+});
+
+export const candidateExperienceItemSchema = z.object({
+  id: z.string().min(1),
+  role: z.string().trim().min(1, "Role title is required").max(120),
+  organization: z.string().trim().min(1, "Company or organization is required").max(120),
+  period: z.string().trim().max(80),
+  highlights: z.string().trim().max(1000),
+});
+
+export const candidateProjectItemSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().trim().min(1, "Project name is required").max(120),
+  summary: z.string().trim().max(1000),
+  techStack: z.array(z.string().trim().min(1).max(60)).max(25),
+  url: optionalHttpUrlSchema,
+});
+
+export const candidateCvMetaSchema = z.object({
+  filename: z.string().nullable(),
+  fileSizeBytes: z.number().int().nonnegative().nullable(),
+  pageCount: z.number().int().positive().nullable(),
+  rawText: z.string(),
+  extractedAt: z.string().nullable(),
+});
+
+export const candidateOnboardingProfileSchema = z.object({
+  fullName: z
+    .string()
+    .trim()
+    .min(2, "Full name must be at least 2 characters")
+    .max(120, "Full name is too long"),
+  email: z.string().trim().email("Enter a valid email address"),
+  linkedinUrl: optionalHttpUrlSchema,
+  githubUrl: optionalHttpUrlSchema,
+  websiteUrl: optionalHttpUrlSchema,
+  education: candidateEducationSchema,
+  skills: z.array(z.string().trim().min(1).max(60)).max(50),
+  workExperience: z.array(candidateExperienceItemSchema).max(20),
+  internships: z.array(candidateExperienceItemSchema).max(20),
+  projects: z.array(candidateProjectItemSchema).max(20),
+  achievements: z.array(z.string().trim().min(1).max(300)).max(30),
+  preferredRoles: z.array(z.string().trim().min(1).max(80)).max(20),
+  preferredIndustries: z.array(z.string().trim().min(1).max(80)).max(20),
+  preferredStages: z.array(startupStageSchema).max(10),
+  preferredLocations: z.array(z.string().trim().min(1).max(80)).max(20),
+  cv: candidateCvMetaSchema,
+});
+
+export const extractedCvSignalsSchema = z.object({
+  rawText: z.string(),
+  pageCount: z.number().int().nonnegative(),
+  characterCount: z.number().int().nonnegative(),
+  detectedEmail: z.string().email().nullable(),
+  detectedLinkedinUrl: z.string().nullable(),
+  detectedGithubUrl: z.string().nullable(),
+  detectedWebsiteUrl: z.string().nullable(),
+  detectedSkills: z.array(z.string()),
+  educationLines: z.array(z.string()),
+  experienceLines: z.array(z.string()),
+  projectLines: z.array(z.string()),
+  achievementLines: z.array(z.string()),
+  extractedAt: z.string(),
+});
+
+export type CandidateEducation = z.infer<typeof candidateEducationSchema>;
+export type CandidateExperienceItem = z.infer<typeof candidateExperienceItemSchema>;
+export type CandidateProjectItem = z.infer<typeof candidateProjectItemSchema>;
+export type CandidateCvMeta = z.infer<typeof candidateCvMetaSchema>;
+export type CandidateOnboardingProfile = z.infer<
+  typeof candidateOnboardingProfileSchema
+>;
+export type ExtractedCvSignals = z.infer<typeof extractedCvSignalsSchema>;
+
+export function createEmptyOnboardingProfile(): CandidateOnboardingProfile {
+  return {
+    fullName: "",
+    email: "",
+    linkedinUrl: "",
+    githubUrl: "",
+    websiteUrl: "",
+    education: {
+      institution: "",
+      degree: "",
+      fieldOfStudy: "",
+      graduationYear: null,
+    },
+    skills: [],
+    workExperience: [],
+    internships: [],
+    projects: [],
+    achievements: [],
+    preferredRoles: [],
+    preferredIndustries: [],
+    preferredStages: [],
+    preferredLocations: [],
+    cv: {
+      filename: null,
+      fileSizeBytes: null,
+      pageCount: null,
+      rawText: "",
+      extractedAt: null,
+    },
+  };
+}

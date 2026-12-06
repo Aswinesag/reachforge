@@ -16,3 +16,12 @@ export interface StartupDiscoveryService {
   listStartups(filter?: StartupFilter): Promise<StartupWithFounders[]>;
   getStartupBySlug(slug: string): Promise<StartupWithFounders | null>;
 }
+
+export {
+  INDIAN_HUB_LOCATION_OPTIONS,
+  INDUSTRY_OPTIONS,
+  ROLE_SUGGESTIONS,
+  STARTUP_STAGE_OPTIONS,
+  startupFilterSchema,
+  type StartupDiscoveryFilters,
+} from "./discovery-filters";
